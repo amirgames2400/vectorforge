@@ -159,7 +159,7 @@ export const DOC_SECTIONS: DocSection[] = [
         kind: 'note',
         tone: 'info',
         title: 'Pro controls are locked on Free',
-        text: 'Controls that require Pro sit behind a blurred, non-interactive gate with a lock overlay. On Free they cannot be clicked, focused, selected, or reached with the keyboard. There is no local unlock flag or “Try Pro” bypass. Pro controls become active only when the server reports an active Pro entitlement, which is granted after a verified payment (Zarinpal or a reviewed crypto transfer) or not at all if billing is not connected in this deployment.',
+        text: 'Controls that require Pro sit behind a blurred, non-interactive gate with a lock overlay. On Free they cannot be clicked, focused, selected, or reached with the keyboard. There is no local unlock flag or “Try Pro” bypass. Pro controls become active only when the server reports an active Pro entitlement, which is granted after a reviewed crypto payment or not at all if billing is not connected in this deployment.',
       },
       {
         kind: 'h2',
@@ -515,7 +515,7 @@ export const DOC_SECTIONS: DocSection[] = [
       },
       {
         kind: 'p',
-        text: 'Pro is a one-time 30-day purchase with no automatic renewal; buying again adds 30 days to the later of now or your current expiry. In deployments where the owner has connected accounts, sign in from the header or Plan & billing using Google (if enabled) or an email magic link, then pay with Zarinpal (automatic activation) or crypto (USDT on Ethereum, ETH, or BTC; activated after manual on-chain review). Free tools never require signing in.',
+        text: 'Pro is a one-time 30-day purchase with no automatic renewal; buying again adds 30 days to the later of now or your current expiry. In deployments where the owner has connected accounts, sign in from the header or Plan & billing using Google (if enabled) or an email magic link, then pay with crypto (USDT on Ethereum, ETH, or BTC; activated after manual on-chain review). Free tools never require signing in.',
       },
       {
         kind: 'p',

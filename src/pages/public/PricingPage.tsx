@@ -72,13 +72,17 @@ function pricingFaq(
       question: 'How do I pay for Pro?',
       answer: `Sign in with Google or an email magic link, open Plan & billing, and pay $4.99 for ${proDays} days of Pro. ${
         zarinpalEnabled
-          ? 'Zarinpal accepts Iranian bank cards and activates Pro automatically after a successful payment.'
-          : 'Crypto payments are available now: send USDT (ERC-20), ETH, or BTC and submit the transaction hash for manual review.'
-      } You can also pay with crypto when Zarinpal is available.`,
+          ? 'Zarinpal accepts Iranian bank cards and activates Pro automatically after a successful payment, or you can pay with crypto.'
+          : 'Pay with crypto: send USDT (ERC-20), ETH, or BTC and submit the transaction hash for manual on-chain review.'
+      }`,
     },
     {
       question: 'Is the $4.99 price final?',
-      answer: `The base price is US$4.99 for ${proDays} days of Pro. Zarinpal checkout shows the exact amount in Toman, and crypto payments use the US-dollar equivalent at the time of payment. Pro is a one-time purchase with no automatic renewal; paying again adds ${proDays} days.`,
+      answer: `The base price is US$4.99 for ${proDays} days of Pro. ${
+        zarinpalEnabled
+          ? 'Zarinpal checkout shows the exact amount in Toman; crypto payments use the US-dollar equivalent.'
+          : 'Crypto payments use the US-dollar equivalent at the time of payment.'
+      } Pro is a one-time purchase with no automatic renewal; paying again adds ${proDays} days.`,
     },
     {
       question: 'What happens to my files when I sign in?',
@@ -150,7 +154,7 @@ export function PricingPage() {
                     <strong>You are signed in.</strong>{' '}
                     {zarinpalEnabled
                       ? `Choose Zarinpal or crypto to activate Pro for ${proDays} days.`
-                      : `Choose crypto to activate Pro for ${proDays} days (Zarinpal appears once the site owner enables it).`}{' '}
+                      : `Choose crypto to activate Pro for ${proDays} days.`}{' '}
                     One-time payment, no auto-renewal.
                   </>
                 ) : (
@@ -348,7 +352,7 @@ export function PricingPage() {
             <h2 className="section-head__title">Honest answers about the Pro plan</h2>
             <p className="section-head__text">
               {accountsEnabled
-                ? 'How accounts, Zarinpal, crypto payments, and Pro activation work.'
+                ? 'How accounts, crypto payments, and Pro activation work.'
                 : 'VectorForge is a local-first build with no server, so there is no real checkout yet — and no surprise charges, either.'}
             </p>
           </div>

@@ -43,7 +43,7 @@ export function BillingPage() {
 
   useSeo({
     title: 'Plan & billing',
-    description: 'Sign in, manage VectorForge Pro, pay with Zarinpal or crypto, and view payment history.',
+    description: 'Sign in, manage VectorForge Pro, pay with crypto, and view payment history.',
     noindex: true,
   });
 
@@ -91,8 +91,8 @@ export function BillingPage() {
           </span>
           <h1 className="dash-header__title">Plan &amp; billing</h1>
           <p className="dash-header__text">
-            Sign in to get Pro, pay with Zarinpal or crypto, and review your payment requests. Every
-            SVG file still stays in this browser.
+            Sign in to get Pro, pay with crypto (USDT, ETH, or BTC), and review your payment
+            requests. Every SVG file still stays in this browser.
           </p>
         </div>
       </header>
@@ -124,7 +124,7 @@ export function BillingPage() {
             >
               This deployment is running as a pure static site. Pro stays locked on Free, no payment
               is collected, and Pro cannot be unlocked locally. The site owner can enable optional
-              accounts and payments with Supabase, Zarinpal, and crypto.
+              accounts and payments with Supabase and crypto.
             </Notice>
             <p className="field__hint">
               Questions? Email{' '}

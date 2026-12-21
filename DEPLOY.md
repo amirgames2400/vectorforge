@@ -3,7 +3,7 @@
 VectorForge is a static single-page app that can be hosted on any free static hosting
 plan. Without extra configuration it is a pure local build: no server, no database, no
 required environment variable, and Pro stays locked on Free. The optional accounts and
-payments layer runs on a free Supabase project (Auth + Postgres + Edge Functions), so
+payments layer runs on a free Supabase project (Auth + Postgres + SQL RPCs), so
 you still do not need to rent or manage a server.
 
 ## خلاصه فارسی
@@ -34,29 +34,22 @@ you still do not need to rent or manage a server.
    Actions → Variables** بروید و دو متغیر بسازید:
    `VITE_SUPABASE_URL` و `VITE_SUPABASE_ANON_KEY`.
    ⚠️ هرگز کلید `service_role` را در متغیرهای فرانت‌اند یا در کد نگذارید.
-8. فایل `supabase/migrations/20261221000000_accounts_and_payments.sql` را در
-   **Supabase → SQL Editor** باز کنید، محتوایش را کامل بچسبانید و **Run** بزنید.
-   (جایگزین: با Supabase CLI دستور `npx supabase db push`.)
-9. پنج Edge Function را منتشر کنید (بخش ۶ راهنمای انگلیسی پایین را ببینید):
-   `billing-config`، `create-zarinpal-payment`، `verify-zarinpal-payment`،
-   `submit-crypto-payment`، `admin-review-payment`.
-10. Secretهای سرور را تنظیم کنید:
-    `APP_URL=https://amirgames2400.github.io/vectorforge`
-    و `ADMIN_EMAILS=amirgames2400@gmail.com` (اختیاری چند ایمیل با کاما).
-11. برای **زرین‌پال**: `ZARINPAL_MERCHANT_ID` (مرچنت آیدی پنل زرین‌پال) و
-    `ZARINPAL_AMOUNT_IRR` (مبلغ به **ریال**؛ مثلاً برای ۴۹۹ هزار تومان مقدار
-    `4990000` بگذارید) را به‌عنوان secret اضافه کنید. برای تست اولیه می‌توانید
-    `ZARINPAL_SANDBOX=true` بگذارید. پرداخت زرین‌پال خودکار تأیید و Pro فعال می‌شود.
-12. در Supabase به **Authentication → URL Configuration** بروید: Site URL را
+8. **دو** فایل SQL را در **Supabase → SQL Editor** اجرا کنید (هر کدام در یک New query):
+   - `supabase/migrations/20261221000000_accounts_and_payments.sql`
+   - `supabase/migrations/20261221010000_billing_rpc.sql`
+   محتوای هر فایل را کامل بچسبانید و **Run** بزنید. (جایگزین: `npx supabase db push`.)
+9. همین! **نیازی به deploy کردن Edge Function یا تنظیم secret نیست.** پرداخت ارزی از
+   طریق توابع SQL داخل خود Supabase انجام می‌شود و ایمیل شما (`amirgames2400@gmail.com`)
+   به‌صورت پیش‌فرض در جدول `billing_admins` مجوز ادمین دارد. زرین‌پال غیرفعال است.
+10. در Supabase به **Authentication → URL Configuration** بروید: Site URL را
     `https://amirgames2400.github.io/vectorforge` و در Redirect URLs آدرس
     `https://amirgames2400.github.io/vectorforge/app/billing` را اضافه کنید.
-13. یک بار ورک‌فلو را اجرا کنید (Actions → Deploy to GitHub Pages → Run workflow).
+11. یک بار ورک‌فلو را اجرا کنید (Actions → Deploy to GitHub Pages → Run workflow).
     حالا در سایت دکمه **Sign in** ظاهر می‌شود؛ ورود با لینک ایمیلی (Magic Link) بدون
     رمز کار می‌کند. برای فعال کردن دکمه گوگل، بخش ۶.۴ پایین را ببینید.
-14. پرداخت‌های کریپتو (USDT روی ERC-20، ETH یا BTC) دستی بررسی می‌شوند: کاربر هش
+12. پرداخت‌های کریپتو (USDT روی ERC-20، ETH یا BTC) دستی بررسی می‌شوند: کاربر هش
     تراکنش را ثبت می‌کند، شما با ایمیل `amirgames2400@gmail.com` وارد `/app/admin`
     می‌شوید، تراکنش را در Etherscan یا mempool.space چک می‌کنید و Approve می‌زنید.
-    پرداخت‌های زرین‌پال بدون کار دستی و خودکار تأیید می‌شوند.
 
 نکته: ایمیل Magic Link با سرویس پیش‌فرض Supabase محدودیت تعداد دارد؛ اگر کاربران زیاد
 شدند، یک SMTP اختصاصی در Supabase تنظیم کنید. بدون مرحله ۶ به بعد، هیچ داده‌ای به
@@ -143,9 +136,9 @@ basename. The same `BASE_PATH` build also works for any sub-path static host.
 
 Skip this whole section to keep the pure static build (accounts hidden, Pro locked,
 no runtime network calls). Everything below uses free tiers: Supabase for accounts and
-payment requests, Zarinpal (optional) for Iranian card payments, and manual crypto
-review for USDT (ERC-20) / ETH / BTC. You do not need a credit card for Supabase and
-you do not need a server of your own.
+payment requests plus manual crypto review for USDT (ERC-20) / ETH / BTC. You do not
+need a credit card for Supabase, and you do not need a server, Edge Functions, or
+server secrets.
 
 ### 6.1 Create the Supabase project (free)
 
@@ -160,22 +153,25 @@ you do not need a server of your own.
    - `VITE_SUPABASE_URL` = your Project URL
    - `VITE_SUPABASE_ANON_KEY` = your anon public key
 
-**Never** put the `service_role` key, Zarinpal merchant ID, or `ADMIN_EMAILS` in
-GitHub Actions *variables*, Vite `.env` files, or any frontend code. Those stay in
-Supabase Edge Function secrets only.
+**Never** put the `service_role` key or your database password in GitHub Actions
+*variables*, Vite `.env` files, or any frontend code. Only the public Project URL and
+anon/publishable key belong in the frontend build.
 
 ### 6.2 Create the database tables, RLS policies, and RPCs
 
 **Option A — SQL editor (no CLI needed):**
 
 1. Open your Supabase project → **SQL Editor** → **New query**.
-2. Copy the full contents of
-   `supabase/migrations/20261221000000_accounts_and_payments.sql` from this repository,
-   paste it, and click **Run**. It is safe to run again.
-3. This creates `profiles`, `payment_requests`, a trigger that creates a Free profile on
+2. Paste the full contents of
+   `supabase/migrations/20261221000000_accounts_and_payments.sql`, then click **Run**.
+   This creates `profiles`, `payment_requests`, a trigger that creates a Free profile on
    first sign-in, Row Level Security (users can read only their own rows), and the
-   service-role-only functions `_apply_pro`, `approve_payment_request`, and
-   `reject_payment_request`.
+   Pro-extension helpers.
+3. Open **New query** again, paste
+   `supabase/migrations/20261221010000_billing_rpc.sql`, and click **Run**. This creates
+   `billing_admins` (seeded with `amirgames2400@gmail.com`) and the callable RPCs
+   `is_billing_admin`, `submit_crypto_payment`, `admin_list_payment_requests`, and
+   `admin_review_payment`. Both files are safe to run again.
 
 **Option B — Supabase CLI:**
 
@@ -185,39 +181,22 @@ npx supabase link --project-ref <your-project-ref>
 npx supabase db push
 ```
 
-### 6.3 Deploy the Edge Functions and set secrets
+### 6.3 Admin allowlist and Zarinpal status
 
-Install the Supabase CLI if needed, sign in, and link the project (`npx supabase login`,
-`npx supabase link --project-ref <your-project-ref>`). Then from the repository root:
+- The crypto flow needs **no Edge Functions and no server secrets**. Payment writes go
+  through `SECURITY DEFINER` SQL functions that the browser calls with the public anon
+  key; the admin table is not readable by browser roles.
+- By default `amirgames2400@gmail.com` can review payments. To add another admin, run
+  this in the SQL editor:
 
-```bash
-npx supabase functions deploy \
-  billing-config \
-  create-zarinpal-payment \
-  verify-zarinpal-payment \
-  submit-crypto-payment \
-  admin-review-payment \
-  --project-ref <your-project-ref>
-```
+  ```sql
+  insert into public.billing_admins (email)
+  values ('another-admin@example.com')
+  on conflict (email) do nothing;
+  ```
 
-Supabase automatically provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and
-`SUPABASE_SERVICE_ROLE_KEY` to Edge Functions — do not set those yourself. Set the
-project-specific secrets:
-
-```bash
-npx supabase secrets set \
-  APP_URL=https://amirgames2400.github.io/vectorforge \
-  ADMIN_EMAILS=amirgames2400@gmail.com \
-  --project-ref <your-project-ref>
-```
-
-- `APP_URL` is your public site base URL without a trailing slash. Zarinpal returns
-  buyers to `${APP_URL}/app/billing/callback`.
-- `ADMIN_EMAILS` is a comma-separated allowlist of emails allowed to review payments
-  in `/app/admin`. Defaults to `amirgames2400@gmail.com` if omitted.
-
-Keep `ZARINPAL_MERCHANT_ID` / `ZARINPAL_AMOUNT_IRR` unset at first if you want to test
-the crypto flow only. Zarinpal stays hidden until both are set.
+- Zarinpal is **disabled** in this build. The files under `supabase/functions/` and the
+  `/app/billing/callback` page are optional legacy code and do not need to be deployed.
 
 ### 6.4 Configure Auth URLs and email sign-in
 
@@ -244,34 +223,7 @@ the crypto flow only. Zarinpal stays hidden until both are set.
 3. Add the GitHub Actions repository variable `VITE_GOOGLE_AUTH_ENABLED=true`, then
    re-run the deploy workflow.
 
-### 6.5 Enable Zarinpal (optional)
-
-1. Get your 36-character merchant ID from your Zarinpal panel (a verified Iranian bank
-   account is required by Zarinpal; the site itself does not need to be on an Iranian
-   host).
-2. Choose the Pro price in **Rials** (Toman × 10). For example, 499,000 Toman is
-   `ZARINPAL_AMOUNT_IRR=4990000`. The checkout page displays Rials ÷ 10 as Toman.
-3. Set the secrets:
-
-   ```bash
-   npx supabase secrets set \
-     ZARINPAL_MERCHANT_ID=<your-merchant-id> \
-     ZARINPAL_AMOUNT_IRR=4990000 \
-     --project-ref <your-project-ref>
-   ```
-
-4. For sandbox testing first, add `ZARINPAL_SANDBOX=true` to the same command, test a
-   payment end to end, then set `ZARINPAL_SANDBOX=false` (or remove the secret) for the
-   live gateway.
-
-Flow: `create-zarinpal-payment` creates a pending row and returns the StartPay URL →
-the user pays on Zarinpal → Zarinpal redirects to `/app/billing/callback` →
-`verify-zarinpal-payment` checks the authority and Rials amount with Zarinpal (codes
-100/101) → `approve_payment_request` atomically marks the row approved and extends Pro
-by 30 days. A cancelled or failed verification marks the request rejected; a network
-error in verification leaves it pending so the user can retry.
-
-### 6.6 Crypto payments (manual review, enabled automatically)
+### 6.5 Crypto payments (manual review, enabled automatically)
 
 Crypto checkout is always available to signed-in users once Supabase is connected. It
 uses the same wallets as the support section, defined in `src/config/support.ts` and
@@ -284,24 +236,25 @@ uses the same wallets as the support section, defined in `src/config/support.ts`
 
 The buyer sends the amount and submits the transaction hash. To review:
 
-1. Sign in at `/app/billing` with an email listed in `ADMIN_EMAILS`.
+1. Sign in at `/app/billing` with an email listed in `billing_admins`
+   (`amirgames2400@gmail.com` by default).
 2. Open `/app/admin` (also linked from the account menu for admins).
 3. Click through the transaction to Etherscan or mempool.space, confirm the asset,
    network, amount, recipient address, and confirmations.
 4. Add an optional reviewer note and click **Approve & activate Pro** (or **Reject**).
    Approval adds 30 days from the later of now or the current expiry.
 
-Each transaction hash and Zarinpal authority can only be submitted once
-(`unique (provider, provider_ref)`). Only the service-role Edge Functions can insert or
-update payment rows.
+Each transaction hash can only be submitted once
+(`unique (provider, provider_ref)`). Browser roles cannot insert or update payment
+rows directly; all writes go through the SQL RPCs.
 
-### 6.7 Verify the live setup
+### 6.6 Verify the live setup
 
 1. Open `https://amirgames2400.github.io/vectorforge/app/billing` and sign in with your
    email magic link.
 2. Confirm `/app/admin` is visible in your account menu and lists requests.
-3. Test Zarinpal (sandbox or a small live amount) or submit a small crypto transaction
-   and approve it from `/app/admin`.
+3. Submit a small crypto transaction (or have a test account submit one) and approve it
+   from `/app/admin`.
 4. Confirm the **Pro** badge appears and Pro controls unlock in a tool, then check that
    signing out returns the browser to Free immediately.
 
@@ -314,7 +267,7 @@ subdomain or GitHub Pages URL before sharing the site widely:
 - `src/hooks/useSeo.ts` — `SITE_URL`
 - `public/sitemap.xml` — all `<loc>` entries
 - `public/robots.txt` — `Sitemap:` line
-- Supabase Edge Function secret `APP_URL` and Auth Site URL / Redirect URLs
+- Supabase Auth Site URL / Redirect URLs
 
 When you are ready to buy a server or custom domain later, the same `dist/` output can
 be moved to any static host or server without code changes. Without the Supabase build
@@ -323,12 +276,15 @@ variables, billing stays unconnected and Pro features remain locked on Free.
 ## Notes
 
 - Never put secrets in the frontend. Only `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
-  and `VITE_GOOGLE_AUTH_ENABLED` are public build-time values. Keep the service-role key,
-  Zarinpal merchant ID, `ZARINPAL_AMOUNT_IRR`, and `ADMIN_EMAILS` in Supabase secrets.
+  and `VITE_GOOGLE_AUTH_ENABLED` are public build-time values. Keep the service-role key
+  and database password out of the frontend and repository.
+- Admins are managed in the `public.billing_admins` table (seeded with
+  `amirgames2400@gmail.com`). The table is not readable by browser roles.
+- Zarinpal is disabled. The `supabase/functions/` Edge Functions and the callback page
+  are optional legacy code and are not part of the live crypto checkout.
 - The contact form only opens a `mailto:` draft to `amirgames2400@gmail.com`.
 - Tip wallets and Pro payment wallets are defined once in `src/config/support.ts` and
-  `src/services/billing/crypto.ts` (keep the latter in sync with
-  `supabase/functions/_shared/plans.ts` and `PaymentPanel`).
+  `src/services/billing/crypto.ts`; keep the latter in sync with `PaymentPanel`.
 - Pro is a prepaid 30-day pass with no auto-renewal. Paying again extends the expiry
   from the later of now or the current expiry.
 - `.env` and `.env.*` (except `.env.example`) are git-ignored. Never commit real

@@ -12,7 +12,7 @@ import { PaymentPanel } from '@/components/billing/PaymentPanel';
 /**
  * Global upgrade dialog. Without a configured Supabase project it explains that
  * Pro is locked in this build. With accounts enabled it offers sign-in and a
- * real one-time checkout (Zarinpal or manually reviewed crypto); Pro is granted
+ * real one-time checkout (manually reviewed crypto); Pro is granted
  * only by the server after payment verification.
  */
 export function UpgradeDialog() {
@@ -131,7 +131,7 @@ export function UpgradeDialog() {
           ? 'Your Pro controls are unlocked. Manage payments and renewal from Plan & billing.'
           : signedIn
             ? `Complete a one-time ${proDays}-day purchase. No subscription or automatic renewal.`
-            : `${description} Sign in to pay with Zarinpal or crypto.`
+            : `${description} Sign in to pay with crypto.`
       }
       footer={footer}
     >
@@ -208,7 +208,7 @@ export function UpgradeDialog() {
               <span className="notice__title">Sign in to continue</span>
               <span>
                 Pro is a one-time {proDays}-day purchase. Sign in with Google or an email magic link
-                to pay with Zarinpal or crypto. No password is needed.
+                to pay with crypto (USDT, ETH, or BTC). No password is needed.
               </span>
             </div>
           </div>

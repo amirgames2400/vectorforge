@@ -67,19 +67,22 @@ export const DEFAULT_BILLING_CONFIG: BillingConfig = {
   priceUsd: 4.99,
 };
 
+/**
+ * Billing options are fixed for the crypto-only setup. Admin status comes from
+ * the database (`is_billing_admin`), which checks the signed-in email against
+ * the server-side allowlist. Zarinpal is intentionally disabled.
+ */
 export async function fetchBillingConfig(): Promise<BillingConfig> {
-  try {
-    const data = await invokeFunction<Partial<BillingConfig>>('billing-config');
-    return {
-      zarinpalEnabled: Boolean(data.zarinpalEnabled),
-      amountIrr: typeof data.amountIrr === 'number' ? data.amountIrr : null,
-      isAdmin: Boolean(data.isAdmin),
-      proDays: typeof data.proDays === 'number' ? data.proDays : DEFAULT_BILLING_CONFIG.proDays,
-      priceUsd: typeof data.priceUsd === 'number' ? data.priceUsd : DEFAULT_BILLING_CONFIG.priceUsd,
-    };
-  } catch {
-    return DEFAULT_BILLING_CONFIG;
-  }
+  const supabase = getSupabase();
+  if (!supabase) return DEFAULT_BILLING_CONFIG;
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session) return DEFAULT_BILLING_CONFIG;
+
+  const { data, error } = await supabase.rpc('is_billing_admin');
+  if (error) return DEFAULT_BILLING_CONFIG;
+
+  return { ...DEFAULT_BILLING_CONFIG, isAdmin: data === true };
 }
 
 interface RawPaymentRow {
@@ -163,23 +166,39 @@ export async function verifyZarinpalPayment(
   });
 }
 
+function requireSupabase() {
+  const supabase = getSupabase();
+  if (!supabase) {
+    throw new BillingApiError('Accounts and billing are not configured for this build.');
+  }
+  return supabase;
+}
+
 export async function submitCryptoPayment(payload: {
   asset: CryptoAssetId;
   txHash: string;
   note: string;
 }): Promise<{ requestId: string; status: 'pending' }> {
-  return invokeFunction<{ requestId: string; status: 'pending' }>('submit-crypto-payment', {
-    asset: payload.asset,
-    txHash: payload.txHash,
-    note: payload.note,
+  const supabase = requireSupabase();
+  const { data, error } = await supabase.rpc('submit_crypto_payment', {
+    p_asset: payload.asset,
+    p_tx_hash: payload.txHash,
+    p_note: payload.note,
   });
+  if (error) throw new BillingApiError(error.message);
+
+  const result = (data ?? null) as { requestId?: string } | null;
+  if (!result?.requestId) {
+    throw new BillingApiError('Could not save the payment request. Please try again.');
+  }
+  return { requestId: result.requestId, status: 'pending' };
 }
 
 export async function adminListPayments(): Promise<PaymentRequest[]> {
-  const data = await invokeFunction<{ requests: RawPaymentRow[] }>('admin-review-payment', {
-    action: 'list',
-  });
-  return (data.requests ?? []).map(mapPaymentRow);
+  const supabase = requireSupabase();
+  const { data, error } = await supabase.rpc('admin_list_payment_requests');
+  if (error) throw new BillingApiError(error.message);
+  return ((data ?? []) as RawPaymentRow[]).map(mapPaymentRow);
 }
 
 export async function adminReviewPayment(
@@ -187,9 +206,17 @@ export async function adminReviewPayment(
   requestId: string,
   note: string,
 ): Promise<{ ok: true; planExpiresAt?: string | null }> {
-  return invokeFunction<{ ok: true; planExpiresAt?: string | null }>('admin-review-payment', {
-    action,
-    requestId,
-    note,
+  const supabase = requireSupabase();
+  const { data, error } = await supabase.rpc('admin_review_payment', {
+    p_request_id: requestId,
+    p_approve: action === 'approve',
+    p_note: note,
   });
+  if (error) throw new BillingApiError(error.message);
+
+  const result = (data ?? null) as { plan_expires_at?: string | null } | null;
+  return {
+    ok: true,
+    ...(action === 'approve' ? { planExpiresAt: result?.plan_expires_at ?? null } : {}),
+  };
 }

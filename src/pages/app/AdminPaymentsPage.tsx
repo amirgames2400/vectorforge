@@ -60,7 +60,7 @@ export function AdminPaymentsPage() {
 
   useSeo({
     title: 'Payment approvals',
-    description: 'Review pending crypto and Zarinpal payment requests and activate Pro.',
+    description: 'Review pending crypto payment requests and activate Pro.',
     noindex: true,
   });
 
@@ -125,8 +125,8 @@ export function AdminPaymentsPage() {
           </span>
           <h1 className="dash-header__title">Payment approvals</h1>
           <p className="dash-header__text">
-            Verify crypto transactions on-chain before approving. Zarinpal payments are verified and
-            activated automatically.
+            Verify crypto transactions on-chain before approving. Each approval activates 30 days
+            of Pro.
           </p>
         </div>
         {ready ? (
@@ -170,7 +170,7 @@ export function AdminPaymentsPage() {
           <div className="panel__body">
             <Notice tone="warning" icon={<ShieldCheck size={18} />} title="Administrator access only">
               This account is not listed in the server-side admin allowlist. If you are the site
-              owner, set the <code>ADMIN_EMAILS</code> secret for the Edge Functions.
+              owner, add your email to the <code>billing_admins</code> table in Supabase.
             </Notice>
           </div>
         </section>

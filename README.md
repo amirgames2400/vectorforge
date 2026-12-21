@@ -32,9 +32,9 @@ Every file stays in the browser tab that opened it. The workspace remembers file
 - **Home, Tools, Pricing, Docs, About, Contact, Privacy, Terms, 404** — complete public pages with responsive layouts, dark and light themes, SEO metadata, sitemap, robots.txt, and Open Graph artwork.
 - **Six tool landing pages** (`/tools/svg-optimizer`, etc.) with workflow details, FAQ-style content, and calls to action that open the matching tool in the workspace.
 - **Documentation** (`/docs` and `/docs/:sectionId`) with 12 sections, sidebar navigation, previous/next paging, and keyboard shortcuts reference.
-- **Pricing** with Free/Pro comparison, plan FAQ, and optional crypto support addresses. When accounts/payments are configured, the page offers real sign-in and Pro checkout (Zarinpal or crypto); without configuration it explains that Pro is locked in the build.
+- **Pricing** with Free/Pro comparison, plan FAQ, and optional crypto support addresses. When accounts/payments are configured, the page offers real sign-in and Pro checkout with crypto (USDT-ERC20 / ETH / BTC); without configuration it explains that Pro is locked in the build.
 - **Contact form** that validates input and opens a prefilled `mailto:` draft in the user's email app, plus a direct contact email (`amirgames2400@gmail.com`) and voluntary BTC / ETH tip addresses. The contact form itself submits nothing to a server.
-- **Optional accounts and billing** (`/app/billing`, `/app/billing/callback`, `/app/admin`): email magic-link sign-in (Google OAuth optional), a 30-day one-time Pro pass, Zarinpal checkout (when configured) and manually reviewed crypto payments (USDT-ERC20 / ETH / BTC). Hidden with zero network calls when the Supabase build variables are absent.
+- **Optional accounts and billing** (`/app/billing`, `/app/admin`): email magic-link sign-in (Google OAuth optional), a 30-day one-time Pro pass, and manually reviewed crypto payments (USDT-ERC20 / ETH / BTC). Hidden with zero network calls when the Supabase build variables are absent.
 
 ### Workspace and shared file handling
 
@@ -120,9 +120,9 @@ Plan definitions live in `src/config/plans.ts`.
 
 - **Sign-in**: passwordless email magic link (primary; no Google Cloud setup required) and optional Google OAuth when `VITE_GOOGLE_AUTH_ENABLED=true`. New accounts are created on first sign-in. Free tools work fully without an account.
 - **Pro pass**: US$4.99 for 30 days, one-time, no automatic renewal. Paying again extends from `max(now, current expiry)` by 30 days atomically in SQL.
-- **Zarinpal** (enabled when `ZARINPAL_MERCHANT_ID` and `ZARINPAL_AMOUNT_IRR` secrets are set): the browser calls `create-zarinpal-payment`, redirects to Zarinpal, returns to `/app/billing/callback`, and `verify-zarinpal-payment` verifies the authority and amount with Zarinpal (codes 100/101) before approving the request. The exact Toman amount (Rials ÷ 10) is shown at checkout.
-- **Crypto (manual review)**: the user sends USDT (ERC-20), ETH, or BTC to the fixed wallet for that asset/network and submits the transaction hash via `submit-crypto-payment`. `ADMIN_EMAILS` (default `amirgames2400@gmail.com`) can open `/app/admin`, verify the transaction on Etherscan or mempool.space, and approve or reject via `admin-review-payment`. A unique index on `(provider, provider_ref)` prevents the same transaction hash or Zarinpal authority from being submitted twice.
-- **Server-only writes**: browser clients can only `SELECT` their own `profiles` row and `payment_requests` rows under Row Level Security. All writes go through Supabase Edge Functions using the service role and `SECURITY DEFINER` RPCs (`approve_payment_request`, `reject_payment_request`), whose `EXECUTE` is granted only to `service_role`.
+- **Crypto (manual review)**: the user sends USDT (ERC-20), ETH, or BTC to the fixed wallet for that asset/network and submits the transaction hash; the browser calls the `submit_crypto_payment` RPC directly through Supabase. Emails listed in `public.billing_admins` (seeded with `amirgames2400@gmail.com`) can open `/app/admin`, verify the transaction on Etherscan or mempool.space, and approve or reject via `admin_list_payment_requests` and `admin_review_payment`. A unique index on `(provider, provider_ref)` prevents the same transaction hash from being submitted twice.
+- **Server-only writes**: browser clients can only `SELECT` their own `profiles` row and `payment_requests` rows under Row Level Security. All writes go through `SECURITY DEFINER` RPCs in Postgres (`submit_crypto_payment`, `admin_list_payment_requests`, `admin_review_payment`, and the internal `approve_payment_request` / `reject_payment_request` helpers). The admin allowlist table is not readable by browser roles. No Edge Functions, server secrets, or service-role key are required for the crypto flow.
+- **Zarinpal is disabled** in this build. The optional Edge Functions and `/app/billing/callback` page remain in the repository as legacy code but are never called by the crypto-only checkout.
 
 Pro controls are fully implemented behind `ProGate`. On Free, each gated section keeps its real controls mounted inside a blurred, dimmed preview layer (`filter: blur(...)`, low opacity) covered by a single veil button. The preview layer is `inert`, `aria-hidden="true"`, and `pointer-events: none`, and capture-phase click, focus, and key handlers guard it as a fallback. Nothing inside a gate can be clicked, focused, selected, or reached from the keyboard; the veil is the only interactive element and simply opens the upgrade dialog. Gated areas cover:
 
@@ -132,13 +132,13 @@ Pro controls are fully implemented behind `ProGate`. On Free, each gated section
 - Converter: WebP/JPEG formats and 3×/4× scale factors.
 - Inspector: Accessibility audit and JSON report tabs.
 
-With accounts enabled, `PlanProvider` derives `isPro` from the Supabase profile returned by `AuthProvider`; the `isPro`, `plan`, `limits`, and `openUpgrade` API and all tools/gates are unchanged. **Security note:** `ProGate` remains client-side UI gating, but the entitlement itself is now server-verified: `profiles.plan` and `plan_expires_at` can only be changed by Edge Functions through `SECURITY DEFINER` RPCs, and the browser reads its own row via RLS. SVG files never leave the browser and are not part of Pro delivery, so there are no server-side Pro assets to protect.
+With accounts enabled, `PlanProvider` derives `isPro` from the Supabase profile returned by `AuthProvider`; the `isPro`, `plan`, `limits`, and `openUpgrade` API and all tools/gates are unchanged. **Security note:** `ProGate` remains client-side UI gating, but the entitlement itself is now server-verified: `profiles.plan` and `plan_expires_at` can only be changed by `SECURITY DEFINER` RPCs, and the browser reads its own row via RLS. SVG files never leave the browser and are not part of Pro delivery, so there are no server-side Pro assets to protect.
 
 ---
 
 ## Privacy and security model
 
-- **Zero network calls when accounts are not configured** (the default build). Fonts are bundled through `@fontsource-variable/*`; icons are local React components; SVGO runs in the browser. When accounts are enabled, the browser talks only to Supabase (auth, database, Edge Functions) and, during Zarinpal checkout, to Zarinpal. SVG files and workspace contents are never included in any request.
+- **Zero network calls when accounts are not configured** (the default build). Fonts are bundled through `@fontsource-variable/*`; icons are local React components; SVGO runs in the browser. When accounts are enabled, the browser talks only to Supabase (auth and database RPCs). SVG files and workspace contents are never included in any request.
 - **No `dangerouslySetInnerHTML` anywhere.** Syntax highlighting builds React nodes from tokenized text; previews render sanitized SVG strings through `blob:` URLs in `<img>` elements; rasterization loads the sanitized blob into an `Image` and draws it to a `<canvas>`.
 - **SVG sanitization** (`src/services/svg/sanitize.ts`) runs before any SVG is rendered or rasterized. It removes:
   - `<script>`, `<foreignObject>`, `<iframe>`, `<embed>`, `<object>`, `<audio>`, `<video>`, `<canvas>`, `<link>`, `<meta>`, and `<base>` elements
@@ -239,9 +239,9 @@ The archive includes `package-lock.json`, so `npm install` resolves the same pin
 | `/app/colors` | SVG Color Editor |
 | `/app/converter` | SVG Converter |
 | `/app/inspector` | SVG Inspector |
-| `/app/billing` | Plan & billing (sign-in, checkout, payment history) |
-| `/app/billing/callback` | Zarinpal return / verification |
-| `/app/admin` | Payment approvals (admin email allowlist) |
+| `/app/billing` | Plan & billing (sign-in, crypto checkout, payment history) |
+| `/app/admin` | Payment approvals (email allowlist in `billing_admins`) |
+| `/app/billing/callback` | Legacy Zarinpal return page (disabled) |
 | `/app/settings` | Settings |
 | `/app/*` | 404 page |
 
@@ -273,8 +273,8 @@ vectorforge/
 ├── .env.example                # optional Supabase / Google build variables
 ├── supabase/
 │   ├── config.toml
-│   ├── migrations/             # profiles, payment_requests, RLS, RPCs
-│   └── functions/              # billing-config, zarinpal, crypto, admin Edge Functions
+│   ├── migrations/             # profiles, payment_requests, RLS, billing RPCs
+│   └── functions/              # optional legacy Edge Functions (not needed for crypto)
 ├── public/
 │   ├── _redirects              # SPA fallback (Netlify-style)
 │   ├── _headers                # security headers and asset caching
@@ -297,7 +297,7 @@ vectorforge/
     │   └── export/             # browser download helpers, Canvas rasterization
     ├── components/
     │   ├── account/            # SignInForm, AuthDialog, AccountMenu
-    │   ├── billing/            # PaymentPanel (Zarinpal + crypto + history)
+    │   ├── billing/            # PaymentPanel (crypto checkout + history)
     │   ├── common/             # buttons, Modal, ConfirmDialog, Tabs, Toggle, ProGate…
     │   ├── editor/             # SvgPreview, SvgImage, background helpers
     │   ├── files/              # Dropzone, ToolFilesPanel, ToolOnboarding, picker
@@ -341,7 +341,7 @@ StrictMode → ErrorBoundary → SettingsProvider → ToastProvider → AuthProv
   - `vf.recent.v1` — up to 8 recent valid files
   - `vf.auth.v1` — Supabase session (only after sign-in)
   - `vf.zarinpal.callback` — pending Zarinpal return authority (temporary)
-- **Accounts and payments (optional)**: copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and optionally `VITE_GOOGLE_AUTH_ENABLED=true`. Apply `supabase/migrations/20261221000000_accounts_and_payments.sql`, deploy the five Edge Functions in `supabase/functions/` (`billing-config`, `create-zarinpal-payment`, `verify-zarinpal-payment`, `submit-crypto-payment`, `admin-review-payment`), and set the server secrets `APP_URL`, `ADMIN_EMAILS`, optional `ZARINPAL_MERCHANT_ID`, `ZARINPAL_AMOUNT_IRR`, and `ZARINPAL_SANDBOX`. Only public values belong in Vite env variables (`VITE_*`); the service-role key, Zarinpal merchant ID, and `ADMIN_EMAILS` live only in Supabase secrets. See `DEPLOY.md` for step-by-step setup.
+- **Accounts and payments (optional)**: copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and optionally `VITE_GOOGLE_AUTH_ENABLED=true`. Apply both migrations in `supabase/migrations/` (`20261221000000_accounts_and_payments.sql` and `20261221010000_billing_rpc.sql`) in the Supabase SQL editor. No Edge Functions, server secrets, or service-role key are needed for crypto billing. Only public values belong in Vite env variables (`VITE_*`). See `DEPLOY.md` for step-by-step setup.
 - **Examples**: `public/examples/*.svg` are referenced by docs and landing pages (including `unsafe-demo.svg` to demonstrate sanitization).
 - **Dependencies**: exact versions are pinned in `package.json` and locked in `package-lock.json`.
 
@@ -390,9 +390,9 @@ The build output in `dist/` is a static site and can be hosted for free on Cloud
 
 ## Known limitations
 
-- **Accounts and payments require Supabase configuration.** Email magic link + optional Google OAuth, the `profiles` and `payment_requests` tables, RLS, and five Edge Functions live in `supabase/`. Without a Supabase project and its public build variables, account UI is hidden, Pro stays locked on Free, and there is no checkout. With Supabase configured but Zarinpal secrets missing, Zarinpal is hidden and only the manually reviewed crypto flow is offered.
-- **Crypto payments are reviewed manually.** The site does not run a blockchain indexer; the admin checks the submitted transaction hash on Etherscan or mempool.space before approving. Only USDT on Ethereum (ERC-20), ETH, and BTC on their mainnets are supported; sending another asset or using the wrong network may result in lost funds. Zarinpal activates automatically after server-side verification.
-- **Payments use third-party services.** Supabase (free tier) and Zarinpal (if enabled) are external services with their own limits, availability, and terms. Payments are one-time 30-day passes with no auto-renewal; refunds and account deletion are handled by emailing `amirgames2400@gmail.com`.
+- **Accounts and payments require Supabase configuration.** Email magic link + optional Google OAuth, the `profiles`, `payment_requests`, and `billing_admins` tables, RLS, and the billing RPCs live in `supabase/`. Without a Supabase project and its public build variables, account UI is hidden, Pro stays locked on Free, and there is no checkout. With Supabase configured, only the manually reviewed crypto flow is offered; Zarinpal is disabled.
+- **Crypto payments are reviewed manually.** The site does not run a blockchain indexer; the admin checks the submitted transaction hash on Etherscan or mempool.space before approving. Only USDT on Ethereum (ERC-20), ETH, and BTC on their mainnets are supported; sending another asset or using the wrong network may result in lost funds.
+- **Payments use third-party services.** Supabase (free tier) is an external service with its own limits, availability, and terms. Payments are one-time 30-day passes with no auto-renewal; refunds and account deletion are handled by emailing `amirgames2400@gmail.com`.
 - **Session workspace is ephemeral.** Files in the workspace are kept in memory and disappear when the tab closes; only valid recent files (up to 8) persist in `localStorage`. The recent-file cap also limits stored characters to roughly 320k.
 - **Contact form does not send mail itself.** It validates and opens a `mailto:` draft to `amirgames2400@gmail.com`; delivery depends on the user's configured mail app. The `vectorforge.app` domain is still a placeholder until a real domain is connected.
 - **Tool-specific limits**: 40 workspace files; plan batch limits (3 Free / 25 Pro when active); 2 MB / 10 MB per file; 2048 px / 4096 px max raster side and 2× / 4× max scale; Pro raster area capped at 16.7 megapixels to protect the tab.
