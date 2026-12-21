@@ -20,9 +20,11 @@ you still do not need to rent or manage a server.
    Settings → Pages گزینه Source را روی **GitHub Actions** بگذارید؛ ورک‌فلو
    `.github/workflows/deploy-pages.yml` خودکار سایت را بیلد و در
    `https://amirgames2400.github.io/vectorforge/` منتشر می‌کند.
-5. بعد از انتشار، آدرس واقعی سایت را در `index.html`، `src/hooks/useSeo.ts`،
-   `public/sitemap.xml`، `public/robots.txt` و تگ‌های Open Graph جایگزین کنید
-   (فعلاً `https://vectorforge.app` به‌عنوان دامنه نمونه قرار دارد).
+5. آدرس واقعی سایت (`https://amirgames2400.github.io/vectorforge/`) الان در
+   `index.html`، `src/hooks/useSeo.ts`، `public/sitemap.xml`، `public/robots.txt` و
+   تگ‌های Open Graph تنظیم شده است. اگر بعداً دامنه اختصاصی وصل کردید، همه را با هم
+   عوض کنید. فایل تأیید گوگل سرچ کنسول هم در
+   `public/google544f3d9543e60209.html` قرار دارد.
 
 ### فعال‌سازی اختیاری حساب کاربری و پرداخت Pro
 
@@ -260,14 +262,18 @@ rows directly; all writes go through the SQL RPCs.
 
 ## 7. After the first deploy
 
-Update the placeholder production URL (`https://vectorforge.app`) with your real free
-subdomain or GitHub Pages URL before sharing the site widely:
+The production URL is already set to `https://amirgames2400.github.io/vectorforge/` in:
 
-- `index.html` — canonical, `og:url`, `og:image`, `twitter:image`
+- `index.html` — canonical, `og:url`, `og:image`, `twitter:image`, Google verification meta
 - `src/hooks/useSeo.ts` — `SITE_URL`
 - `public/sitemap.xml` — all `<loc>` entries
 - `public/robots.txt` — `Sitemap:` line
-- Supabase Auth Site URL / Redirect URLs
+- `public/google544f3d9543e60209.html` — Google Search Console HTML verification file
+
+If you connect a custom domain or move to a root host, update all of these together,
+plus the Supabase Auth Site URL / Redirect URLs. In Google Search Console, add the
+**URL-prefix** property `https://amirgames2400.github.io/vectorforge/` (not the domain
+root) and submit `https://amirgames2400.github.io/vectorforge/sitemap.xml`.
 
 When you are ready to buy a server or custom domain later, the same `dist/` output can
 be moved to any static host or server without code changes. Without the Supabase build

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://vectorforge.app/sitemap.xml
+Sitemap: https://amirgames2400.github.io/vectorforge/sitemap.xml

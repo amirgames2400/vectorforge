@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export const SITE_URL = 'https://vectorforge.app';
+export const SITE_URL = 'https://amirgames2400.github.io/vectorforge';
 export const SITE_NAME = 'VectorForge';
 
 interface SeoOptions {
@@ -44,8 +44,14 @@ function upsertLink(rel: string, href: string, extra?: Record<string, string>) {
 export function useSeo({ title, description, path, rawTitle = false, noindex = false }: SeoOptions) {
   useEffect(() => {
     const fullTitle = rawTitle ? title : `${title} — ${SITE_NAME}`;
-    const canonicalPath = path ?? window.location.pathname;
-    const canonical = `${SITE_URL}${canonicalPath === '/' ? '/' : canonicalPath.replace(/\/+$/, '')}`;
+    const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+    const rawPath = path ?? window.location.pathname;
+    const relativePath = base && rawPath.startsWith(base) ? rawPath.slice(base.length) : rawPath;
+    const canonical = `${SITE_URL}${
+      relativePath === '' || relativePath === '/'
+        ? '/'
+        : relativePath.replace(/\/+$/, '')
+    }`;
 
     document.title = fullTitle;
     upsertMeta(
