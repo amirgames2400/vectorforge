@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Brand } from '@/components/common/Logo';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { AccountMenu } from '@/components/account/AccountMenu';
 import { Badge, ProBadge } from '@/components/common/primitives';
 import { buttonClass } from '@/components/common/Button';
 import { PageLoader } from '@/components/common/PageLoader';
@@ -105,7 +106,7 @@ function WorkspaceSidebar({ onNavigate }: { onNavigate?: () => void }) {
           </p>
           {isPro ? (
             <Link
-              to="/app/settings"
+              to="/app/billing"
               className={buttonClass({ variant: 'secondary', size: 'sm', block: true })}
               onClick={onNavigate}
             >
@@ -162,7 +163,7 @@ function StatusBar() {
       </div>
       <div className="statusbar__group">
         {detail ? <span className="statusbar__item statusbar__hide-sm">{detail}</span> : null}
-        <span className="statusbar__hint statusbar__hide-sm">No uploads · No accounts</span>
+        <span className="statusbar__hint statusbar__hide-sm">No uploads · Files stay local</span>
       </div>
     </footer>
   );
@@ -233,6 +234,7 @@ export function AppLayout() {
             <span>Website</span>
           </Link>
           <ThemeToggle />
+          <AccountMenu compact />
           {isPro ? (
             <span className="app-header__plan" title="Pro plan active">
               <ProBadge />

@@ -1,8 +1,8 @@
 # VectorForge
 
-**Make SVG work better.** A local-first, browser-only SVG toolkit for optimizing, previewing, editing, building sprites from, converting, and inspecting SVG files. Built with React 19, TypeScript, Vite 8, and SVGO 4 — no backend, no accounts, no uploads.
+**Make SVG work better.** A local-first, browser-first SVG toolkit for optimizing, previewing, editing, building sprites from, converting, and inspecting SVG files. Built with React 19, TypeScript, Vite 8, and SVGO 4 — no file uploads, no accounts required for Free, and optional accounts/payments for Pro when a Supabase project is connected.
 
-Every file stays in the browser tab that opened it. The workspace remembers files while the tab is open, recent files can be kept in `localStorage` on the device, and nothing is ever sent to a server.
+Every file stays in the browser tab that opened it. The workspace remembers files while the tab is open, recent files can be kept in `localStorage` on the device, and SVG files are never sent to a server.
 
 ---
 
@@ -32,8 +32,9 @@ Every file stays in the browser tab that opened it. The workspace remembers file
 - **Home, Tools, Pricing, Docs, About, Contact, Privacy, Terms, 404** — complete public pages with responsive layouts, dark and light themes, SEO metadata, sitemap, robots.txt, and Open Graph artwork.
 - **Six tool landing pages** (`/tools/svg-optimizer`, etc.) with workflow details, FAQ-style content, and calls to action that open the matching tool in the workspace.
 - **Documentation** (`/docs` and `/docs/:sectionId`) with 12 sections, sidebar navigation, previous/next paging, and keyboard shortcuts reference.
-- **Pricing** with Free/Pro comparison, plan FAQ, and optional crypto support addresses; billing is not connected, so Pro cannot be purchased or unlocked locally.
-- **Contact form** that validates input and opens a prefilled `mailto:` draft in the user's email app, plus a direct contact email (`amirgames2400@gmail.com`) and voluntary BTC / ETH tip addresses. Nothing is submitted to a server.
+- **Pricing** with Free/Pro comparison, plan FAQ, and optional crypto support addresses. When accounts/payments are configured, the page offers real sign-in and Pro checkout (Zarinpal or crypto); without configuration it explains that Pro is locked in the build.
+- **Contact form** that validates input and opens a prefilled `mailto:` draft in the user's email app, plus a direct contact email (`amirgames2400@gmail.com`) and voluntary BTC / ETH tip addresses. The contact form itself submits nothing to a server.
+- **Optional accounts and billing** (`/app/billing`, `/app/billing/callback`, `/app/admin`): email magic-link sign-in (Google OAuth optional), a 30-day one-time Pro pass, Zarinpal checkout (when configured) and manually reviewed crypto payments (USDT-ERC20 / ETH / BTC). Hidden with zero network calls when the Supabase build variables are absent.
 
 ### Workspace and shared file handling
 
@@ -86,7 +87,7 @@ Every file stays in the browser tab that opened it. The workspace remembers file
 
 ### Settings, theming, and accessibility
 
-- **Settings** (`/app/settings`): theme (Dark / Light / System), checkerboard toggle, auto-optimize toggle, save-recent-files toggle, local storage usage meter, clear workspace / recent files, reset settings, plan panel (Free status, limits, and Pro locked until billing is connected).
+- **Settings** (`/app/settings`): theme (Dark / Light / System), checkerboard toggle, auto-optimize toggle, save-recent-files toggle, local storage usage meter, clear workspace / recent files, reset settings, and plan panel (Free/Pro status, limits, and a link to Plan & billing when accounts are connected).
 - **Themes**: dark palette (default) and a complete light theme, with no flash on first paint (inline preload script in `index.html`).
 - **Accessibility**: skip links, semantic landmarks, aria-labelledby regions, keyboard-operable tabs (arrow keys/Home/End), menus (Escape closes), dialogs (autofocus, focus trap, Escape), visible focus rings, reduced-motion support, and labelled icon buttons.
 - **Responsive**: works from 390 px phones (off-canvas app navigation and public menu) up to wide desktops.
@@ -97,9 +98,9 @@ Every file stays in the browser tab that opened it. The workspace remembers file
 
 Plan definitions live in `src/config/plans.ts`.
 
-| | Free | Pro (requires verified subscription) |
+| | Free | Pro (requires verified payment) |
 |---|---|---|
-| Price | $0 forever | $4.99/month (provisional) |
+| Price | $0 forever | $4.99 / 30 days (one-time, no auto-renewal) |
 | Files per tool batch | 3 | 25 |
 | Max file size | 2 MB | 10 MB |
 | Max output side | 2048 px | 4096 px |
@@ -111,8 +112,17 @@ Plan definitions live in `src/config/plans.ts`.
 | Inspector | Overview, source, structure, elements, styles | Accessibility audit, JSON report |
 | Workspace | 40 session files, 8 recent files | Same |
 | Privacy | 100% local | Same |
+| Account | Not required | Required (email magic link or Google) |
 
-**There is no billing integration, account system, or fake checkout in this build.** Every browser runs on the Free plan: `PlanProvider` has no local unlock toggle, preview flag, or trial bypass, and any legacy `vf.plan.v1` flag from earlier prototypes is ignored and cleared on startup.
+**Plans are derived only from the server.** `PlanProvider` gets `isPro` from the optional Supabase profile (`plan = 'pro'` with an expiry in the future or unset). There is no local unlock toggle, preview flag, or trial bypass, and any legacy `vf.plan.v1` flag from earlier prototypes is ignored and cleared on startup. Without `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, the site behaves like a pure static build: no account UI, no network calls, and everyone stays on Free.
+
+**How Pro works when accounts are enabled:**
+
+- **Sign-in**: passwordless email magic link (primary; no Google Cloud setup required) and optional Google OAuth when `VITE_GOOGLE_AUTH_ENABLED=true`. New accounts are created on first sign-in. Free tools work fully without an account.
+- **Pro pass**: US$4.99 for 30 days, one-time, no automatic renewal. Paying again extends from `max(now, current expiry)` by 30 days atomically in SQL.
+- **Zarinpal** (enabled when `ZARINPAL_MERCHANT_ID` and `ZARINPAL_AMOUNT_IRR` secrets are set): the browser calls `create-zarinpal-payment`, redirects to Zarinpal, returns to `/app/billing/callback`, and `verify-zarinpal-payment` verifies the authority and amount with Zarinpal (codes 100/101) before approving the request. The exact Toman amount (Rials ÷ 10) is shown at checkout.
+- **Crypto (manual review)**: the user sends USDT (ERC-20), ETH, or BTC to the fixed wallet for that asset/network and submits the transaction hash via `submit-crypto-payment`. `ADMIN_EMAILS` (default `amirgames2400@gmail.com`) can open `/app/admin`, verify the transaction on Etherscan or mempool.space, and approve or reject via `admin-review-payment`. A unique index on `(provider, provider_ref)` prevents the same transaction hash or Zarinpal authority from being submitted twice.
+- **Server-only writes**: browser clients can only `SELECT` their own `profiles` row and `payment_requests` rows under Row Level Security. All writes go through Supabase Edge Functions using the service role and `SECURITY DEFINER` RPCs (`approve_payment_request`, `reject_payment_request`), whose `EXECUTE` is granted only to `service_role`.
 
 Pro controls are fully implemented behind `ProGate`. On Free, each gated section keeps its real controls mounted inside a blurred, dimmed preview layer (`filter: blur(...)`, low opacity) covered by a single veil button. The preview layer is `inert`, `aria-hidden="true"`, and `pointer-events: none`, and capture-phase click, focus, and key handlers guard it as a fallback. Nothing inside a gate can be clicked, focused, selected, or reached from the keyboard; the veil is the only interactive element and simply opens the upgrade dialog. Gated areas cover:
 
@@ -122,13 +132,13 @@ Pro controls are fully implemented behind `ProGate`. On Free, each gated section
 - Converter: WebP/JPEG formats and 3×/4× scale factors.
 - Inspector: Accessibility audit and JSON report tabs.
 
-To connect real billing later, have `PlanProvider` derive `isPro` from a verified subscription entitlement returned by your auth/billing provider (and keep the `isPro`, `plan`, `limits`, and `openUpgrade` API unchanged); the tools and gates need no further changes. **Security note:** this is client-side UI gating intended to keep locked options out of reach in the interface. Because the whole app runs in the browser with no backend, it is not a cryptographic or server-enforced entitlement system; a future paid release should validate subscription state on a server before delivering Pro-only assets or data.
+With accounts enabled, `PlanProvider` derives `isPro` from the Supabase profile returned by `AuthProvider`; the `isPro`, `plan`, `limits`, and `openUpgrade` API and all tools/gates are unchanged. **Security note:** `ProGate` remains client-side UI gating, but the entitlement itself is now server-verified: `profiles.plan` and `plan_expires_at` can only be changed by Edge Functions through `SECURITY DEFINER` RPCs, and the browser reads its own row via RLS. SVG files never leave the browser and are not part of Pro delivery, so there are no server-side Pro assets to protect.
 
 ---
 
 ## Privacy and security model
 
-- **No backend, no network calls at runtime.** Fonts are bundled through `@fontsource-variable/*`; icons are local React components; SVGO runs in the browser. The only network requests are for the app's own static assets.
+- **Zero network calls when accounts are not configured** (the default build). Fonts are bundled through `@fontsource-variable/*`; icons are local React components; SVGO runs in the browser. When accounts are enabled, the browser talks only to Supabase (auth, database, Edge Functions) and, during Zarinpal checkout, to Zarinpal. SVG files and workspace contents are never included in any request.
 - **No `dangerouslySetInnerHTML` anywhere.** Syntax highlighting builds React nodes from tokenized text; previews render sanitized SVG strings through `blob:` URLs in `<img>` elements; rasterization loads the sanitized blob into an `Image` and draws it to a `<canvas>`.
 - **SVG sanitization** (`src/services/svg/sanitize.ts`) runs before any SVG is rendered or rasterized. It removes:
   - `<script>`, `<foreignObject>`, `<iframe>`, `<embed>`, `<object>`, `<audio>`, `<video>`, `<canvas>`, `<link>`, `<meta>`, and `<base>` elements
@@ -139,7 +149,7 @@ To connect real billing later, have `PlanProvider` derive `isPro` from a verifie
   - non-SVG namespace elements and other unsafe markup
   - Every removal is counted and reported in the Inspector's sanitized-source and Styles panels.
 - **Blob URLs are revoked** when replaced or unmounted (`useSvgObjectUrl`).
-- **localStorage only** for preferences (`vf.settings.v1`) and recent files (`vf.recent.v1`). No plan or subscription flag is stored; a legacy `vf.plan.v1` key is inactive and cleared on startup. Recent file copies are capped at 8 files and roughly 320k characters total. Turning off "Save recent files" clears `vf.recent.v1` immediately.
+- **localStorage only** for preferences (`vf.settings.v1`), recent files (`vf.recent.v1`), and — only if you sign in — the Supabase session (`vf.auth.v1`, PKCE). No plan or subscription flag is stored; the plan is always read from the server profile, and a legacy `vf.plan.v1` key is inactive and cleared on startup. A pending Zarinpal return is briefly kept in `vf.zarinpal.callback` so verification can finish after sign-in. Recent file copies are capped at 8 files and roughly 320k characters total. Turning off "Save recent files" clears `vf.recent.v1` immediately.
 - **Memory-only workspace**: session files live in React memory and disappear when the tab closes. Clearing workspace/recent files requires confirmation.
 - **No XSS sink for user text**: filenames, error messages, IDs, and clipboard values are rendered as text. Short unique IDs use `crypto.randomUUID` where available with a fallback for older engines.
 
@@ -229,6 +239,9 @@ The archive includes `package-lock.json`, so `npm install` resolves the same pin
 | `/app/colors` | SVG Color Editor |
 | `/app/converter` | SVG Converter |
 | `/app/inspector` | SVG Inspector |
+| `/app/billing` | Plan & billing (sign-in, checkout, payment history) |
+| `/app/billing/callback` | Zarinpal return / verification |
+| `/app/admin` | Payment approvals (admin email allowlist) |
 | `/app/settings` | Settings |
 | `/app/*` | 404 page |
 
@@ -257,6 +270,11 @@ vectorforge/
 ├── package.json / package-lock.json
 ├── vite.config.ts              # React plugin, Vitest config, @ alias
 ├── tsconfig*.json
+├── .env.example                # optional Supabase / Google build variables
+├── supabase/
+│   ├── config.toml
+│   ├── migrations/             # profiles, payment_requests, RLS, RPCs
+│   └── functions/              # billing-config, zarinpal, crypto, admin Edge Functions
 ├── public/
 │   ├── _redirects              # SPA fallback (Netlify-style)
 │   ├── _headers                # security headers and asset caching
@@ -266,15 +284,20 @@ vectorforge/
 └── src/
     ├── main.tsx                # provider tree and router mount
     ├── App.tsx                 # public + app route tables, global UpgradeDialog
-    ├── config/plans.ts         # Free/Pro definitions, limits, comparison rows
+    ├── config/                 # plans, support email/wallets
     ├── content/                # tool metadata and docs sections
-    ├── contexts/               # Settings, Plan, Workspace, Toast, Status providers
+    ├── contexts/               # Settings, Auth, Plan, Workspace, Toast, Status providers
     ├── hooks/                  # useSvgIntake, useToolFiles, useSvgObjectUrl, useSeo
+    ├── lib/                    # optional Supabase client + auth redirect helpers
     ├── services/
+    │   ├── account/            # effective plan resolver (expiry-aware)
+    │   ├── billing/            # billing API, crypto assets/hash validation, format/callback
     │   ├── file/               # validation, recent-file persistence
     │   ├── svg/                # parse, sanitize, optimize, colors, sprite, inspect
     │   └── export/             # browser download helpers, Canvas rasterization
     ├── components/
+    │   ├── account/            # SignInForm, AuthDialog, AccountMenu
+    │   ├── billing/            # PaymentPanel (Zarinpal + crypto + history)
     │   ├── common/             # buttons, Modal, ConfirmDialog, Tabs, Toggle, ProGate…
     │   ├── editor/             # SvgPreview, SvgImage, background helpers
     │   ├── files/              # Dropzone, ToolFilesPanel, ToolOnboarding, picker
@@ -282,7 +305,7 @@ vectorforge/
     │   └── public/             # ToolCard and marketing components
     ├── pages/
     │   ├── public/             # Home, Tools, ToolLanding, Pricing, Docs, About…
-    │   └── app/                # Dashboard, Settings and the six tools
+    │   └── app/                # Dashboard, Settings, Billing, Admin and the six tools
     ├── styles/                 # tokens, base, components, layout, pages, tools
     ├── utils/                  # clipboard, formatting, storage, xmlHighlight, misc
     ├── types/                  # shared TypeScript types
@@ -292,7 +315,7 @@ vectorforge/
 Provider order in `src/main.tsx`:
 
 ```text
-StrictMode → ErrorBoundary → SettingsProvider → ToastProvider → PlanProvider
+StrictMode → ErrorBoundary → SettingsProvider → ToastProvider → AuthProvider → PlanProvider → WorkspaceProvider → StatusProvider → BrowserRouter
 → WorkspaceProvider → StatusProvider → BrowserRouter → App
 ```
 
@@ -316,6 +339,9 @@ StrictMode → ErrorBoundary → SettingsProvider → ToastProvider → PlanProv
 - **Storage keys**:
   - `vf.settings.v1` — `{ theme, checkerboard, autoOptimize, saveRecent }`
   - `vf.recent.v1` — up to 8 recent valid files
+  - `vf.auth.v1` — Supabase session (only after sign-in)
+  - `vf.zarinpal.callback` — pending Zarinpal return authority (temporary)
+- **Accounts and payments (optional)**: copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and optionally `VITE_GOOGLE_AUTH_ENABLED=true`. Apply `supabase/migrations/20261221000000_accounts_and_payments.sql`, deploy the five Edge Functions in `supabase/functions/` (`billing-config`, `create-zarinpal-payment`, `verify-zarinpal-payment`, `submit-crypto-payment`, `admin-review-payment`), and set the server secrets `APP_URL`, `ADMIN_EMAILS`, optional `ZARINPAL_MERCHANT_ID`, `ZARINPAL_AMOUNT_IRR`, and `ZARINPAL_SANDBOX`. Only public values belong in Vite env variables (`VITE_*`); the service-role key, Zarinpal merchant ID, and `ADMIN_EMAILS` live only in Supabase secrets. See `DEPLOY.md` for step-by-step setup.
 - **Examples**: `public/examples/*.svg` are referenced by docs and landing pages (including `unsafe-demo.svg` to demonstrate sanitization).
 - **Dependencies**: exact versions are pinned in `package.json` and locked in `package-lock.json`.
 
@@ -324,8 +350,8 @@ StrictMode → ErrorBoundary → SettingsProvider → ToastProvider → PlanProv
 ## Testing
 
 - **Unit and service tests** live next to the code as `src/**/*.test.ts` and run with Vitest in a jsdom environment (`src/test/setup.ts` polyfills `URL.createObjectURL`, `matchMedia`, `ResizeObserver`, etc.).
-  - Current status: **12 test files, 125 tests passing** (`npm test`).
-  - Coverage includes file validation, SVG parsing, sanitization, color extraction/replacement, inspector analysis, SVGO optimization, sprite building, recent-file persistence, XML highlighting, formatting helpers, `ProGate`/`PlanContext` access control (legacy preview flag cleared, inert/hidden gated controls, click/keyboard interception, and no local unlock in the upgrade dialog), and support wallet copying/configuration.
+  - Current status: **15 test files, 147 tests passing** (`npm test`).
+  - Coverage includes file validation, SVG parsing, sanitization, color extraction/replacement, inspector analysis, SVGO optimization, sprite building, recent-file persistence, XML highlighting, formatting helpers, `ProGate`/`PlanContext` access control (legacy preview flag cleared, inert/hidden gated controls, click/keyboard interception, and no local unlock in the upgrade dialog), support wallet copying/configuration, effective plan/expiry resolution, crypto payment asset mapping and transaction hash validation, and Zarinpal billing formatting/callback storage.
 - **Type checking**: `npm run typecheck` passes with zero errors; `npm run build` succeeds.
 - **Browser verification**: the production build was exercised end-to-end with system Chrome (headless) over CDP against `vite preview` on port 4173 at desktop (1440×960) and mobile (390×844) sizes, covering public and app routes, every tool flow (optimizer presets/gated Pro controls/ZIP, preview zoom/pan/backgrounds, sprite IDs/duplicates/reordering/gated Pro options, color replacement/undo/alpha/gated HSL/export, real Canvas PNG/WebP/JPEG conversions and ZIP verification, inspector tabs/gated audit/JSON report, unsafe SVG sanitization with zero external requests), dashboard/workspace, settings, pricing, docs, contact validation and `mailto:` draft, 404, and mobile navigation. Gating checks confirm the blurred Pro sections stay inert and hidden from assistive technology, reject clicks and keyboard focus, and that the upgrade dialog offers no local unlock. These browser checks are a verification harness rather than part of the shipped test suite; only Vitest tests live in the repository.
 
@@ -345,7 +371,7 @@ Raster formats are produced with the browser's own `canvas.toBlob` encoders, so 
 
 ## Deployment
 
-The build output in `dist/` is a static site and can be hosted for free on Cloudflare Pages, Netlify, Vercel, or any static host (S3 + CloudFront, Nginx, etc.). There is no backend, server runtime, database, or required environment variable.
+The build output in `dist/` is a static site and can be hosted for free on Cloudflare Pages, Netlify, Vercel, or any static host (S3 + CloudFront, Nginx, etc.). No server of your own is required: accounts and payments are optional and run on a free Supabase project (edge functions + Postgres) when configured. Without the `VITE_SUPABASE_*` build variables, no backend is contacted at all.
 
 **Free deployment (no server purchase):** see [`DEPLOY.md`](./DEPLOY.md) for step-by-step Cloudflare Pages Direct Upload, Netlify Drop, Vercel, and GitHub Pages instructions (with a Persian summary). `netlify.toml`, `vercel.json`, `public/_redirects`, `public/_headers`, and the GitHub Actions workflow `.github/workflows/deploy-pages.yml` are already included. GitHub Pages project sites build under `/<repo>/` via the `BASE_PATH` environment variable, and `scripts/postbuild.mjs` creates `dist/404.html` plus `.nojekyll` for SPA deep links.
 
@@ -364,7 +390,9 @@ The build output in `dist/` is a static site and can be hosted for free on Cloud
 
 ## Known limitations
 
-- **No backend, accounts, cloud sync, or real billing.** Pro is locked in this build because no verified subscription can be purchased; the $4.99/month price is provisional and no payment can be taken. Client-side gating keeps Pro controls blurred and non-interactive on Free, but it is not a server-enforced entitlement system — connect verified billing before relying on it for paid access.
+- **Accounts and payments require Supabase configuration.** Email magic link + optional Google OAuth, the `profiles` and `payment_requests` tables, RLS, and five Edge Functions live in `supabase/`. Without a Supabase project and its public build variables, account UI is hidden, Pro stays locked on Free, and there is no checkout. With Supabase configured but Zarinpal secrets missing, Zarinpal is hidden and only the manually reviewed crypto flow is offered.
+- **Crypto payments are reviewed manually.** The site does not run a blockchain indexer; the admin checks the submitted transaction hash on Etherscan or mempool.space before approving. Only USDT on Ethereum (ERC-20), ETH, and BTC on their mainnets are supported; sending another asset or using the wrong network may result in lost funds. Zarinpal activates automatically after server-side verification.
+- **Payments use third-party services.** Supabase (free tier) and Zarinpal (if enabled) are external services with their own limits, availability, and terms. Payments are one-time 30-day passes with no auto-renewal; refunds and account deletion are handled by emailing `amirgames2400@gmail.com`.
 - **Session workspace is ephemeral.** Files in the workspace are kept in memory and disappear when the tab closes; only valid recent files (up to 8) persist in `localStorage`. The recent-file cap also limits stored characters to roughly 320k.
 - **Contact form does not send mail itself.** It validates and opens a `mailto:` draft to `amirgames2400@gmail.com`; delivery depends on the user's configured mail app. The `vectorforge.app` domain is still a placeholder until a real domain is connected.
 - **Tool-specific limits**: 40 workspace files; plan batch limits (3 Free / 25 Pro when active); 2 MB / 10 MB per file; 2048 px / 4096 px max raster side and 2× / 4× max scale; Pro raster area capped at 16.7 megapixels to protect the tab.

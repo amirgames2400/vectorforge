@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ArrowRight,
   Check,
+  CreditCard,
   Database,
   Info,
   Lock,
@@ -17,7 +18,8 @@ import {
 import { Link } from 'react-router-dom';
 import { useSettings, type AppSettings } from '@/contexts/SettingsContext';
 import { usePlan } from '@/contexts/PlanContext';
-import { PRO_PRICE } from '@/config/plans';
+import { useAuthOptional } from '@/contexts/AuthContext';
+import { PRO_BILLING_DAYS, PRO_PRICE } from '@/config/plans';
 import type { Plan } from '@/types';
 import { useWorkspace } from '@/contexts/WorkspaceContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -25,7 +27,7 @@ import { useStatus } from '@/contexts/StatusContext';
 import { useSeo } from '@/hooks/useSeo';
 import { SegmentedControl, type SegmentedOption } from '@/components/common/SegmentedControl';
 import { Toggle } from '@/components/common/Toggle';
-import { Button } from '@/components/common/Button';
+import { Button, buttonClass } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Notice } from '@/components/common/primitives';
 import { storageSize } from '@/utils/storage';
@@ -67,6 +69,9 @@ function planFeatureList(planId: Plan): string[] {
 export function SettingsPage() {
   const { settings, resolvedTheme, updateSettings, setTheme, resetSettings } = useSettings();
   const { plan, isPro, limits } = usePlan();
+  const auth = useAuthOptional();
+  const accountsEnabled = auth?.configured ?? false;
+  const proDays = auth?.billingConfig?.proDays ?? PRO_BILLING_DAYS;
   const { files, recentFiles, clearFiles, clearRecent } = useWorkspace();
   const toast = useToast();
   const { setStatus } = useStatus();
@@ -326,7 +331,7 @@ export function SettingsPage() {
                 <div>
                   <span className="plan-settings__name">VectorForge {plan.name}</span>
                   <span className="plan-settings__price">
-                    {isPro ? `$${PRO_PRICE.toFixed(2)} / month · provisional` : '$0 · forever'}
+                    {isPro ? `$${PRO_PRICE.toFixed(2)} / ${proDays} days` : '$0 · forever'}
                   </span>
                 </div>
                 {isPro ? <Sparkles size={22} aria-hidden="true" /> : <ShieldCheck size={22} aria-hidden="true" />}
@@ -358,7 +363,18 @@ export function SettingsPage() {
 
               {isPro ? (
                 <Notice tone="info" icon={<Sparkles size={17} />} title="Pro subscription active">
-                  All Pro controls are unlocked on this device.
+                  All Pro controls are unlocked on this device while your entitlement is valid. View
+                  payments and the expiry date in Plan &amp; billing.
+                </Notice>
+              ) : accountsEnabled ? (
+                <Notice
+                  tone="info"
+                  icon={<Lock size={17} />}
+                  title={auth?.user ? 'Pro is locked on the Free plan' : 'Sign in to get Pro'}
+                >
+                  {auth?.user
+                    ? `Pay once for ${proDays} days of Pro with Zarinpal or crypto. There is no automatic renewal.`
+                    : `Create a free account with Google or an email magic link, then pay for ${proDays} days of Pro. All six tools stay free without signing in.`}
                 </Notice>
               ) : (
                 <Notice tone="info" icon={<Lock size={17} />} title="Pro is locked in this build">
@@ -367,10 +383,26 @@ export function SettingsPage() {
                 </Notice>
               )}
 
+              {accountsEnabled ? (
+                <Link
+                  to="/app/billing"
+                  className={buttonClass({
+                    variant: isPro ? 'secondary' : 'primary',
+                    size: 'sm',
+                    block: true,
+                  })}
+                >
+                  <CreditCard size={15} aria-hidden="true" />
+                  {isPro ? 'Manage plan & payments' : auth?.user ? 'Get Pro' : 'Sign in & view plans'}
+                </Link>
+              ) : null}
+
               <p className="field__hint">
                 {isPro
-                  ? 'Manage your subscription through your billing provider.'
-                  : `Pro is planned at $${PRO_PRICE.toFixed(2)}/month (provisional) once billing is available.`}{' '}
+                  ? 'Paying again adds more days to your current expiry.'
+                  : accountsEnabled
+                    ? `Pro is $${PRO_PRICE.toFixed(2)} for ${proDays} days. One-time payment, no auto-renewal.`
+                    : `Pro is planned at $${PRO_PRICE.toFixed(2)}/month (provisional) once billing is available.`}{' '}
                 Compare plans on the{' '}
                 <Link to="/pricing" className="text-link">
                   pricing page

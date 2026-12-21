@@ -1,6 +1,7 @@
 import { ArrowRight, Database, EyeOff, Lock, Mail, ShieldCheck, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSeo } from '@/hooks/useSeo';
+import { useAuthOptional } from '@/contexts/AuthContext';
 import { CONTACT_EMAIL } from '@/config/support';
 
 const STORAGE_KEYS = [
@@ -17,6 +18,9 @@ const STORAGE_KEYS = [
 ];
 
 export function PrivacyPage() {
+  const auth = useAuthOptional();
+  const accountsEnabled = auth?.configured ?? false;
+
   useSeo({
     title: 'Privacy Policy — Local-First by Design',
     description:
@@ -66,12 +70,13 @@ export function PrivacyPage() {
                 VectorForge is a client-side web application (“the app”). When you open, optimize,
                 preview, recolor, convert, or inspect SVG files, that processing happens locally in your
                 browser using the File API, the DOM parser, the HTML Canvas API, and bundled JavaScript
-                libraries. No backend API, database, user account system, or file storage service is
-                part of the app.
+                libraries. No SVG file or workspace content is ever uploaded to a server.
               </p>
               <p>
-                This policy describes the current build. Mock pages such as pricing, contact, and
-                documentation are part of the same static application.
+                Accounts and payments are optional and only exist when the site operator has connected a
+                Supabase project for this deployment. Without that configuration the app is a pure static
+                site with no backend, database, or account system. When accounts are enabled, section 5
+                explains exactly what is stored.
               </p>
             </section>
 
@@ -133,6 +138,27 @@ export function PrivacyPage() {
                         <td>{entry.why}</td>
                       </tr>
                     ))}
+                    {accountsEnabled ? (
+                      <>
+                        <tr>
+                          <td>
+                            <code>vf.auth.v1</code>
+                          </td>
+                          <td>Your Supabase sign-in session token and email, if you choose to sign in.</td>
+                          <td>Keeps you signed in across visits. Never stored unless you sign in.</td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <code>vf.zarinpal.callback</code>
+                          </td>
+                          <td>
+                            A temporary Zarinpal payment authority while a returning payment waits for
+                            sign-in.
+                          </td>
+                          <td>Lets the billing page finish verifying your payment after sign-in.</td>
+                        </tr>
+                      </>
+                    ) : null}
                   </tbody>
                 </table>
               </div>
@@ -155,6 +181,14 @@ export function PrivacyPage() {
                 scripts are bundled with the app. No cookie consent banner is needed because no tracking
                 cookies are set.
               </p>
+              {accountsEnabled ? (
+                <p>
+                  When you choose to sign in or pay, the app talks directly to Supabase (authentication
+                  and database) and, if you pay with Zarinpal, to Zarinpal’s payment gateway. If you pay
+                  with crypto, your transaction is recorded on a public blockchain. These providers
+                  process data under their own privacy policies.
+                </p>
+              ) : null}
               <p>
                 If you follow an external link or open a <code>mailto:</code> link, the destination site
                 or your email provider applies its own privacy policy.
@@ -166,19 +200,47 @@ export function PrivacyPage() {
                 <ShieldCheck size={18} aria-hidden="true" />
                 <h2>5. Free plan and Pro access</h2>
               </div>
-              <p>
-                Pro features are gated in this build. No billing provider is connected, so Pro cannot be
-                purchased or enabled locally, and no plan flag is stored in your browser. Pro sections
-                stay blurred and inactive on the Free plan. If subscription billing is added later,
-                this policy will be updated before any payment details are collected or processed.
-                VectorForge does not currently collect, process, or store payment information.
-              </p>
+              {accountsEnabled ? (
+                <>
+                  <p>
+                    Creating an account is optional: every tool works on the Free plan without signing
+                    in. If you sign in, Supabase Auth stores your email address and sends a one-time
+                    sign-in link (or handles Google sign-in if enabled). A row in our profiles table
+                    stores only your user id, email, plan (<code>free</code> or <code>pro</code>), plan
+                    expiry time, and plan source. The browser never stores your plan; it is read from
+                    the server after sign-in and cannot be edited by the browser.
+                  </p>
+                  <p>
+                    If you buy Pro, we store a payment request containing your email, the payment method
+                    (Zarinpal or crypto), the amount, plan length, status, and — for crypto — the public
+                    transaction hash you submit. For Zarinpal we store the payment authority and
+                    reference number, not your card details; card details are entered only on Zarinpal’s
+                    site. Payment records may be kept where needed for accounting and fraud prevention.
+                    SVG files are never part of any account or payment record.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    Pro features are gated in this build. No billing provider is connected, so Pro cannot
+                    be purchased or enabled locally, and no plan flag is stored in your browser. Pro
+                    sections stay blurred and inactive on the Free plan. No payment information is
+                    collected, processed, or stored.
+                  </p>
+                  <p>
+                    Accounts and payments can be enabled by the site operator later by connecting a
+                    Supabase project. If that happens, this policy will be updated before any account or
+                    payment details are collected.
+                  </p>
+                </>
+              )}
               <p>
                 Optional crypto tips: wallet addresses shown on the Pricing and Contact pages are public
                 blockchain addresses. Sending a tip is voluntary and does not unlock Pro. Crypto
                 transactions are processed on public blockchains and are visible to anyone; VectorForge
                 does not receive your name, email address, or card details from a transfer, and cannot
-                reverse a transaction.
+                reverse a transaction. The same applies to Pro payments made in crypto: the transfer is
+                public and irreversible.
               </p>
             </section>
 
@@ -219,14 +281,30 @@ export function PrivacyPage() {
                 <li>Clear recent files or workspace files from Settings or the dashboard at any time.</li>
                 <li>Clear all VectorForge data by clearing site data for this origin in your browser.</li>
                 <li>
-                  Because VectorForge has no accounts and no server-side copy of your files, there is no
-                  server-side profile to request, export, or delete.
+                  {accountsEnabled ? (
+                    <>
+                      Your SVG files are never sent to our servers. If you have an account, you can ask
+                      us to export or delete your account row (email and plan entitlement) and related
+                      payment-request records by emailing{' '}
+                      <a href={`mailto:${CONTACT_EMAIL}`} className="text-link">
+                        {CONTACT_EMAIL}
+                      </a>{' '}
+                      from the address you signed up with. Records we must keep for accounting or fraud
+                      prevention are kept only as long as required.
+                    </>
+                  ) : (
+                    <>
+                      Because this build has no accounts and no server-side copy of your files, there is
+                      no server-side profile to request, export, or delete. If accounts are enabled for
+                      this deployment later, you will be able to request export or deletion of your
+                      account data by email.
+                    </>
+                  )}
                 </li>
               </ul>
               <p>
                 Depending on where you live, data protection laws such as the GDPR or CCPA may give you
-                rights over personal data. VectorForge does not collect personal data on a server in this
-                build. Questions can be sent to{' '}
+                rights over personal data. Questions can be sent to{' '}
                 <a href={`mailto:${CONTACT_EMAIL}`} className="text-link">
                   {CONTACT_EMAIL}
                 </a>
@@ -240,9 +318,9 @@ export function PrivacyPage() {
                 <h2>9. Changes to this policy</h2>
               </div>
               <p>
-                If the app later adds features that change how data is handled — for example, a real
-                payment provider or optional cloud sync — this policy will be updated before those
-                features launch, and the “Last updated” date above will change.
+                If we change how account or payment data is handled — for example by adding a new payment
+                provider or optional cloud sync — this policy will be updated before those changes take
+                effect, and the “Last updated” date above will change.
               </p>
             </section>
 

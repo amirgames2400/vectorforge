@@ -23,6 +23,8 @@ export interface PlanDefinition {
 }
 
 export const PRO_PRICE = 4.99;
+/** Each Pro purchase covers this many days; renewing adds days to the expiry. */
+export const PRO_BILLING_DAYS = 30;
 
 export const PLANS: Record<Plan, PlanDefinition> = {
   free: {
@@ -44,7 +46,7 @@ export const PLANS: Record<Plan, PlanDefinition> = {
     id: 'pro',
     name: 'Pro',
     price: PRO_PRICE,
-    period: 'per month',
+    period: 'per 30 days',
     tagline: 'Advanced controls and larger batches for production work.',
     limits: {
       batchSize: 25,
@@ -87,5 +89,5 @@ export const PLAN_COMPARISON: PlanComparisonRow[] = [
   { label: 'SVG to PNG', free: 'Up to 2× and 2048 px', pro: 'PNG, WebP, JPEG up to 4× and 4096 px', highlight: true },
   { label: 'Inspector', free: 'Source, structure, metadata', pro: 'Accessibility audit and JSON structure export', highlight: true },
   { label: 'Processing', free: '100% in your browser', pro: '100% in your browser' },
-  { label: 'Account required', free: 'No', pro: 'No (billing not connected in this build)' },
+  { label: 'Account required', free: 'No — every tool works signed out', pro: 'Yes — to hold and restore Pro across devices' },
 ];

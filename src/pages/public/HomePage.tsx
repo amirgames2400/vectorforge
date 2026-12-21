@@ -28,7 +28,7 @@ const PRINCIPLES = [
   {
     icon: CloudOff,
     title: 'Local by default',
-    text: 'Files are read with the browser File API and processed on your device. There is no backend, no upload queue, and no analytics script watching what you open.',
+    text: 'Files are read with the browser File API and processed on your device. There is no upload queue, no file server, and no analytics script watching what you open.',
   },
   {
     icon: Zap,
@@ -153,7 +153,7 @@ export function HomePage() {
             </h1>
             <p className="home-hero__lead">
               Optimize, preview, recolor, convert, and inspect SVG files in one focused workspace.
-              Everything runs in your browser — no uploads, no accounts, no waiting.
+              Everything runs in your browser — no uploads, no account required, no waiting.
             </p>
             <div className="home-hero__actions">
               <Link to="/app" className={buttonClass({ variant: 'primary', size: 'lg' })}>

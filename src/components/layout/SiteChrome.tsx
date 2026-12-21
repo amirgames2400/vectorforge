@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { Brand } from '@/components/common/Logo';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { AccountMenu } from '@/components/account/AccountMenu';
 import { buttonClass } from '@/components/common/Button';
 import { TOOLS } from '@/content/tools';
 
@@ -49,6 +50,7 @@ export function SiteHeader() {
         </nav>
         <div className="site-header__actions">
           <ThemeToggle />
+          <AccountMenu compact />
           <Link to="/app" className={buttonClass({ variant: 'primary', size: 'sm' }, 'site-header__cta')}>
             <span className="label-full">Open workspace</span>
             <span className="label-short">Open app</span>

@@ -139,9 +139,8 @@ export function ContactPage() {
             </span>
             <h1 className="page-hero__title">Get in touch</h1>
             <p className="page-hero__lead">
-              Questions, bug reports, and ideas are all welcome. Because VectorForge has no backend, the
-              form below composes an email in your own mail app — nothing is submitted to or stored on a
-              server.
+              Questions, bug reports, and ideas are all welcome. The form below composes an email in
+              your own mail app — messages are never submitted to or stored on this site.
             </p>
             <div className="contact-email-row">
               <a href={`mailto:${CONTACT_EMAIL}`} className="contact-email mono">
@@ -160,7 +159,7 @@ export function ContactPage() {
             <div className="aside-fact">
               <ShieldCheck size={18} aria-hidden="true" />
               <div>
-                <strong>No server, no stored messages</strong>
+                <strong>No stored messages</strong>
                 <span>This page only opens a mailto: link in your email client.</span>
               </div>
             </div>
@@ -393,9 +392,9 @@ export function ContactPage() {
             </span>
             <h2 className="section-head__title">Help keep the tools free and online</h2>
             <p className="section-head__text">
-              VectorForge has no server and no required subscription. If you would like to support
-              hosting and future development, you can send a voluntary crypto tip below. Tips are
-              optional and do not unlock Pro features or create an account.
+              The free tools stay free and need no account. Optional Pro payments (Zarinpal or crypto)
+              cover hosting and development, and you can also send a voluntary crypto tip below. Tips
+              are optional and do not unlock Pro features, extend an account, or create a subscription.
             </p>
           </div>
           <SupportWallets />

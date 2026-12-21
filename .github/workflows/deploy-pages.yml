@@ -22,6 +22,12 @@ jobs:
       # at the root. Override with a repository Actions variable BASE_PATH=/ for
       # a custom domain at the root.
       BASE_PATH: ${{ vars.BASE_PATH || (endsWith(github.event.repository.name, '.github.io') && '/' || format('/{0}/', github.event.repository.name)) }}
+      # Optional public accounts/billing settings (Settings -> Secrets and
+      # variables -> Actions -> Variables). Empty values build the static site
+      # with accounts hidden and Pro locked.
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      VITE_GOOGLE_AUTH_ENABLED: ${{ vars.VITE_GOOGLE_AUTH_ENABLED }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4

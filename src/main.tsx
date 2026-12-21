@@ -12,6 +12,7 @@ import './styles/tools.css';
 import App from './App';
 import { SettingsProvider } from './contexts/SettingsContext';
 import { ToastProvider } from './contexts/ToastContext';
+import { AuthProvider } from './contexts/AuthContext';
 import { PlanProvider } from './contexts/PlanContext';
 import { WorkspaceProvider } from './contexts/WorkspaceContext';
 import { StatusProvider } from './contexts/StatusContext';
@@ -29,15 +30,17 @@ createRoot(container).render(
     <ErrorBoundary>
       <SettingsProvider>
         <ToastProvider>
-          <PlanProvider>
-            <WorkspaceProvider>
-              <StatusProvider>
-                <BrowserRouter basename={routerBasename}>
-                  <App />
-                </BrowserRouter>
-              </StatusProvider>
-            </WorkspaceProvider>
-          </PlanProvider>
+          <AuthProvider>
+            <PlanProvider>
+              <WorkspaceProvider>
+                <StatusProvider>
+                  <BrowserRouter basename={routerBasename}>
+                    <App />
+                  </BrowserRouter>
+                </StatusProvider>
+              </WorkspaceProvider>
+            </PlanProvider>
+          </AuthProvider>
         </ToastProvider>
       </SettingsProvider>
     </ErrorBoundary>

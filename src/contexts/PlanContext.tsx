@@ -10,6 +10,7 @@ import {
 import type { Plan } from '@/types';
 import { PLANS, type PlanDefinition, type PlanLimits } from '@/config/plans';
 import { removeStorage } from '@/utils/storage';
+import { useAuthOptional } from '@/contexts/AuthContext';
 
 interface PlanContextValue {
   /** The active plan definition (id, name, price, limits). */
@@ -27,16 +28,15 @@ interface PlanContextValue {
 const PlanContext = createContext<PlanContextValue | null>(null);
 
 /**
- * Billing is not connected in this local-first build, so there is no verified
- * subscription and every browser stays on Free. Pro entitlements must only be
- * enabled here after a real purchase is verified by a billing provider.
+ * The active plan comes exclusively from the signed-in user's server profile
+ * (`AuthContext`), which resolves to Free without a configured Supabase project
+ * or a session. There is no local plan storage or unlock flag.
  *
- * Earlier prototypes stored a `vf.plan.v1` preview flag. It is intentionally
- * ignored (and cleared on mount) so it can never unlock Pro controls.
+ * An earlier prototype stored a `vf.plan.v1` preview flag; it is intentionally
+ * ignored and cleared on mount so it can never unlock Pro controls.
  */
-const ACTIVE_PLAN_ID: Plan = 'free';
-
 export function PlanProvider({ children }: { children: ReactNode }) {
+  const auth = useAuthOptional();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeFeature, setUpgradeFeature] = useState<string | null>(null);
 
@@ -53,20 +53,21 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     setUpgradeOpen(false);
   }, []);
 
-  const plan = PLANS[ACTIVE_PLAN_ID];
+  const planId: Plan = auth?.isPro ? 'pro' : 'free';
+  const plan = PLANS[planId];
 
   const value = useMemo<PlanContextValue>(
     () => ({
       plan,
-      planId: ACTIVE_PLAN_ID,
-      isPro: ACTIVE_PLAN_ID === 'pro',
+      planId,
+      isPro: planId === 'pro',
       limits: plan.limits,
       upgradeOpen,
       upgradeFeature,
       openUpgrade,
       closeUpgrade,
     }),
-    [plan, upgradeOpen, upgradeFeature, openUpgrade, closeUpgrade],
+    [plan, planId, upgradeOpen, upgradeFeature, openUpgrade, closeUpgrade],
   );
 
   return <PlanContext.Provider value={value}>{children}</PlanContext.Provider>;

@@ -2,12 +2,13 @@ import { ArrowRight, FileCheck2, Gavel, Scale, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom';
 import { useSeo } from '@/hooks/useSeo';
 import { CONTACT_EMAIL } from '@/config/support';
+import { PRO_BILLING_DAYS, PRO_PRICE } from '@/config/plans';
 
 export function TermsPage() {
   useSeo({
     title: 'Terms of Use — VectorForge',
     description:
-      'The terms that apply when you use VectorForge: licence, acceptable use, local processing, plans and provisional pricing, disclaimers, and liability.',
+      'The terms that apply when you use VectorForge: licence, acceptable use, local processing, plans and payments, disclaimers, and liability.',
     path: '/terms',
   });
 
@@ -85,6 +86,10 @@ export function TermsPage() {
                 <li>use VectorForge to process files you do not have the right to handle;</li>
                 <li>attempt to disrupt, overload, or interfere with the app or its hosting;</li>
                 <li>remove or bypass attribution or licence notices in a redistributed copy;</li>
+                <li>
+                  submit a false payment claim, a transaction hash you do not control, or abuse a payment
+                  or refund process;
+                </li>
                 <li>use the app in violation of any applicable law or regulation.</li>
               </ul>
               <p>
@@ -113,12 +118,24 @@ export function TermsPage() {
                 <h2>5. Plans, pricing, and payments</h2>
               </div>
               <p>
-                VectorForge offers a Free plan and a Pro plan. In this build, no payment provider is
-                connected: there is no checkout, no payment is collected, and Pro cannot be purchased or
-                unlocked locally. Pro features remain locked on the Free plan. The displayed price of
-                US$4.99 per month is provisional and does not create a payment obligation. If paid plans
-                are introduced later, additional terms will be presented before any purchase, and Pro
-                access will require a verified subscription.
+                VectorForge offers a Free plan and a Pro plan. All six tools work on Free without an
+                account. Pro is a one-time purchase that adds {PRO_BILLING_DAYS} days of access for
+                US${PRO_PRICE.toFixed(2)} (or the equivalent shown at checkout). It does not renew
+                automatically. Buying again extends access by {PRO_BILLING_DAYS} days from the later of
+                the current time or your existing expiry. Accounts and payments are available only when
+                the site operator has connected the optional billing backend; otherwise Pro cannot be
+                purchased or unlocked locally and remains locked on the Free plan.
+              </p>
+              <p>
+                Payments can be made through Zarinpal (Iranian bank cards; Pro activates automatically
+                after Zarinpal confirms the payment) or in crypto such as USDT on Ethereum (ERC-20), ETH,
+                or BTC (Pro activates after a manual on-chain review). Crypto amounts are measured in the
+                US-dollar equivalent at the time of payment; you are responsible for sending the correct
+                asset on the correct network and for network fees. Crypto transfers are irreversible.
+                Payment requests that cannot be verified may be rejected, and Pro is not granted until a
+                payment is verified or approved. If a verified payment was not credited because of a
+                technical error, contact support with the transaction hash or Zarinpal reference and we
+                will correct it.
               </p>
               <p>
                 Optional crypto tips: the site may publish crypto wallet addresses for voluntary support.

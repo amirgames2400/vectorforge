@@ -1,10 +1,11 @@
-import { Check, Heart, HelpCircle, Lock, Minus, ShieldCheck, Sparkles } from 'lucide-react';
+import { Check, Heart, HelpCircle, Lock, LogIn, Minus, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { PLAN_COMPARISON, PLANS, PRO_PRICE } from '@/config/plans';
+import { PLAN_COMPARISON, PLANS, PRO_BILLING_DAYS, PRO_PRICE } from '@/config/plans';
 import { Accordion } from '@/components/common/Accordion';
 import { SupportWallets } from '@/components/common/SupportWallets';
 import { Button, buttonClass } from '@/components/common/Button';
 import { usePlan } from '@/contexts/PlanContext';
+import { useAuthOptional } from '@/contexts/AuthContext';
 import { useSeo } from '@/hooks/useSeo';
 import { cn } from '@/utils/misc';
 
@@ -32,7 +33,7 @@ const PRO_FEATURES_LIST = [
   'Priority access to future Pro tools and options',
 ];
 
-const PRICING_FAQ = [
+const PRICING_FAQ_DISABLED = [
   {
     question: 'How do I pay for Pro?',
     answer:
@@ -60,13 +61,60 @@ const PRICING_FAQ = [
   },
 ];
 
+function pricingFaq(
+  accountsEnabled: boolean,
+  zarinpalEnabled: boolean,
+  proDays: number,
+): { question: string; answer: string }[] {
+  if (!accountsEnabled) return PRICING_FAQ_DISABLED;
+  return [
+    {
+      question: 'How do I pay for Pro?',
+      answer: `Sign in with Google or an email magic link, open Plan & billing, and pay $4.99 for ${proDays} days of Pro. ${
+        zarinpalEnabled
+          ? 'Zarinpal accepts Iranian bank cards and activates Pro automatically after a successful payment.'
+          : 'Crypto payments are available now: send USDT (ERC-20), ETH, or BTC and submit the transaction hash for manual review.'
+      } You can also pay with crypto when Zarinpal is available.`,
+    },
+    {
+      question: 'Is the $4.99 price final?',
+      answer: `The base price is US$4.99 for ${proDays} days of Pro. Zarinpal checkout shows the exact amount in Toman, and crypto payments use the US-dollar equivalent at the time of payment. Pro is a one-time purchase with no automatic renewal; paying again adds ${proDays} days.`,
+    },
+    {
+      question: 'What happens to my files when I sign in?',
+      answer:
+        'Nothing is uploaded. Signing in stores only your email and Pro entitlement on the account server. SVG files are still read, processed, and exported entirely in your browser.',
+    },
+    {
+      question: 'Can I try Pro before paying?',
+      answer:
+        'There is no time-limited trial and no local unlock. All six tools work on Free with smaller limits, and Pro controls remain blurred and inactive until a verified payment is approved. This keeps the paid plan fair without hiding the basic workflow.',
+    },
+    {
+      question: 'Can I support the project with crypto?',
+      answer:
+        'Yes — optional BTC and ETH/ERC-20 tip addresses are listed in the “Support the project” section. Tips are voluntary, do not unlock Pro, and are non-refundable because crypto transfers cannot be reversed. Always confirm the address and network in your wallet before sending.',
+    },
+    {
+      question: 'How do I cancel or delete my account?',
+      answer:
+        'Pro does not renew automatically, so there is nothing to cancel. To delete your account and entitlement, email the contact address from the email you signed up with. Payment records may be retained where required for accounting or fraud prevention.',
+    },
+  ];
+}
+
 export function PricingPage() {
-  const { isPro } = usePlan();
+  const { isPro, openUpgrade } = usePlan();
+  const auth = useAuthOptional();
+  const accountsEnabled = auth?.configured ?? false;
+  const signedIn = Boolean(auth?.user);
+  const proDays = auth?.billingConfig?.proDays ?? PRO_BILLING_DAYS;
+  const zarinpalEnabled = auth?.billingConfig?.zarinpalEnabled ?? false;
+  const faq = pricingFaq(accountsEnabled, zarinpalEnabled, proDays);
 
   useSeo({
     title: 'Pricing — Free SVG Toolkit and VectorForge Pro',
-    description:
-      'Use every VectorForge tool free in your browser. Pro adds advanced SVGO controls, WebP and JPEG export, larger batches, palette export, and accessibility audits for a provisional $4.99/month.',
+    description: `Use every VectorForge tool free in your browser. Pro adds advanced SVGO controls, WebP and JPEG export, larger batches, palette export, and accessibility audits for $${PRO_PRICE.toFixed(2)} per ${proDays} days.`,
     path: '/pricing',
   });
 
@@ -90,11 +138,36 @@ export function PricingPage() {
         <div className="container">
           <div className="billing-note">
             <ShieldCheck size={16} aria-hidden="true" />
-            <span>
-              <strong>No billing is connected in this build.</strong> There is no checkout and no card is
-              collected, so Pro cannot be purchased yet. Pro sections stay blurred and locked on Free
-              until a verified subscription is connected.
-            </span>
+            {accountsEnabled ? (
+              <span>
+                {isPro ? (
+                  <>
+                    <strong>Your Pro plan is active.</strong> Manage payments and the expiry date in
+                    Plan &amp; billing. Paying again adds {proDays} days.
+                  </>
+                ) : signedIn ? (
+                  <>
+                    <strong>You are signed in.</strong>{' '}
+                    {zarinpalEnabled
+                      ? `Choose Zarinpal or crypto to activate Pro for ${proDays} days.`
+                      : `Choose crypto to activate Pro for ${proDays} days (Zarinpal appears once the site owner enables it).`}{' '}
+                    One-time payment, no auto-renewal.
+                  </>
+                ) : (
+                  <>
+                    <strong>Sign in to get Pro.</strong> Create a free account with Google or an email
+                    magic link, then pay with {zarinpalEnabled ? 'Zarinpal or crypto' : 'crypto'}. Free
+                    tools need no account.
+                  </>
+                )}
+              </span>
+            ) : (
+              <span>
+                <strong>No billing is connected in this build.</strong> There is no checkout and no card is
+                collected, so Pro cannot be purchased yet. Pro sections stay blurred and locked on Free
+                until a verified subscription is connected.
+              </span>
+            )}
           </div>
 
           <div className="pricing-grid">
@@ -139,7 +212,9 @@ export function PricingPage() {
               </div>
               <div className="price-card__price">
                 <span className="price-card__amount">${PRO_PRICE.toFixed(2)}</span>
-                <span className="price-card__period">per month · provisional</span>
+                <span className="price-card__period">
+                  {accountsEnabled ? `per ${proDays} days · one-time` : 'per month · provisional'}
+                </span>
               </div>
               {isPro ? (
                 <>
@@ -147,7 +222,29 @@ export function PricingPage() {
                     <Check size={16} aria-hidden="true" />
                     <span>Your Pro subscription is active.</span>
                   </div>
-                  <p className="price-card__note">Manage billing through your subscription provider.</p>
+                  <Link
+                    to="/app/billing"
+                    className={buttonClass({ variant: 'primary', size: 'lg', block: true })}
+                  >
+                    Manage plan &amp; billing
+                  </Link>
+                </>
+              ) : accountsEnabled ? (
+                <>
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    block
+                    icon={signedIn ? Sparkles : LogIn}
+                    onClick={() => openUpgrade()}
+                  >
+                    {signedIn ? `Get Pro — $${PRO_PRICE.toFixed(2)}` : 'Sign in to get Pro'}
+                  </Button>
+                  <p className="price-card__note">
+                    {signedIn
+                      ? `One-time payment for ${proDays} days. Pay with ${zarinpalEnabled ? 'Zarinpal or crypto' : 'crypto'}; Pro activates after payment verification.`
+                      : 'Google or email sign-in. No password needed, and free tools stay available without an account.'}
+                  </p>
                 </>
               ) : (
                 <>
@@ -193,7 +290,7 @@ export function PricingPage() {
                   <th scope="col">Feature</th>
                   <th scope="col">Free</th>
                   <th scope="col" className="compare-table__pro">
-                    Pro <span className="badge badge--pro">${PRO_PRICE.toFixed(2)}/mo</span>
+                    Pro <span className="badge badge--pro">${PRO_PRICE.toFixed(2)} / {proDays} days</span>
                   </th>
                 </tr>
               </thead>
@@ -210,8 +307,9 @@ export function PricingPage() {
           </div>
           <p className="compare-foot">
             <HelpCircle size={14} aria-hidden="true" />
-            Prices and limits are provisional and configured in{' '}
-            <code>src/config/plans.ts</code>.
+            {accountsEnabled
+              ? `Pro is a one-time ${proDays}-day purchase configured in src/config/plans.ts. No automatic renewal or card is stored.`
+              : 'Prices and limits are provisional and configured in src/config/plans.ts.'}
           </p>
         </div>
       </section>
@@ -223,11 +321,15 @@ export function PricingPage() {
               <Heart size={14} aria-hidden="true" />
               Support the project
             </span>
-            <h2 className="section-head__title">Pro isn’t on sale yet — you can still support VectorForge</h2>
+            <h2 className="section-head__title">
+              {accountsEnabled
+                ? 'Prefer to help without buying Pro? Send a tip'
+                : 'Pro isn’t on sale yet — you can still support VectorForge'}
+            </h2>
             <p className="section-head__text">
-              Billing is not connected, so there is no way to buy Pro in this build. If you would like
-              to help cover hosting and development, you can send a voluntary crypto tip below. Tips do
-              not unlock Pro, create a subscription, or require an account.
+              {accountsEnabled
+                ? 'Optional crypto tips help cover hosting and development. Tips are voluntary, do not unlock Pro, do not create a subscription, and do not require an account.'
+                : 'Billing is not connected, so there is no way to buy Pro in this build. If you would like to help cover hosting and development, you can send a voluntary crypto tip below. Tips do not unlock Pro, create a subscription, or require an account.'}
             </p>
           </div>
           <SupportWallets />
@@ -245,13 +347,14 @@ export function PricingPage() {
             <span className="eyebrow">Pricing FAQ</span>
             <h2 className="section-head__title">Honest answers about the Pro plan</h2>
             <p className="section-head__text">
-              VectorForge is a local-first build with no server, so there is no real checkout yet — and no
-              surprise charges, either.
+              {accountsEnabled
+                ? 'How accounts, Zarinpal, crypto payments, and Pro activation work.'
+                : 'VectorForge is a local-first build with no server, so there is no real checkout yet — and no surprise charges, either.'}
             </p>
           </div>
           <div className="faq-list">
             <Accordion
-              items={PRICING_FAQ.map((item) => ({ question: item.question, answer: item.answer }))}
+              items={faq.map((item) => ({ question: item.question, answer: item.answer }))}
               defaultOpen={0}
             />
           </div>

@@ -24,6 +24,15 @@ const DashboardPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('@/pages/app/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
+const BillingPage = lazy(() =>
+  import('@/pages/app/BillingPage').then((m) => ({ default: m.BillingPage })),
+);
+const ZarinpalCallbackPage = lazy(() =>
+  import('@/pages/app/ZarinpalCallbackPage').then((m) => ({ default: m.ZarinpalCallbackPage })),
+);
+const AdminPaymentsPage = lazy(() =>
+  import('@/pages/app/AdminPaymentsPage').then((m) => ({ default: m.AdminPaymentsPage })),
+);
 const OptimizerTool = lazy(() =>
   import('@/pages/app/tools/OptimizerTool').then((m) => ({ default: m.OptimizerTool })),
 );
@@ -70,6 +79,9 @@ export default function App() {
           <Route path="colors" element={<ColorTool />} />
           <Route path="converter" element={<ConverterTool />} />
           <Route path="inspector" element={<InspectorTool />} />
+          <Route path="billing" element={<BillingPage />} />
+          <Route path="billing/callback" element={<ZarinpalCallbackPage />} />
+          <Route path="admin" element={<AdminPaymentsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

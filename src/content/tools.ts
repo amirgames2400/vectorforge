@@ -488,7 +488,7 @@ export const GENERAL_FAQ = [
   {
     question: 'Do my files get uploaded anywhere?',
     answer:
-      'No. Every tool runs entirely in your browser using JavaScript, the File API, HTML Canvas, and SVGO compiled for the browser. There is no backend, no database, and no analytics or tracking script in this app.',
+      'No. Every tool runs entirely in your browser using JavaScript, the File API, HTML Canvas, and SVGO compiled for the browser. SVG files are never sent to a server, and there is no analytics or tracking script. If optional accounts are enabled, signing in stores only your email and Pro entitlement.',
   },
   {
     question: 'What is included in the Free plan?',
@@ -496,9 +496,9 @@ export const GENERAL_FAQ = [
       'All six tools work on Free: optimize, preview, build sprites, edit colors, convert to PNG, and inspect SVG files. Free includes batches of up to 3 files, files up to 2 MB, PNG exports up to 2× and 2048 px, and palette detection with undo/redo.',
   },
   {
-    question: 'How does the Pro plan work in this build?',
+    question: 'How does the Pro plan work?',
     answer:
-      'Pro features are built but locked. Billing is not connected in this build, so there is no checkout, card form, or local unlock. Pro sections appear blurred behind a non-interactive overlay on the Free plan and cannot be used until a verified subscription is active. The $4.99/month price is provisional.',
+      'All six tools work on Free with no account. Pro ($4.99 for 30 days, one-time, no auto-renewal) unlocks advanced controls and larger limits. Where accounts are enabled, sign in with Google or an email magic link and pay via Zarinpal (automatic) or crypto (manual review). Pro is activated only after server-side verification; there is no local unlock. Where accounts are not connected, Pro stays locked on Free.',
   },
   {
     question: 'Can VectorForge work offline?',

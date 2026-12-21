@@ -25,7 +25,7 @@ export const DOC_SECTIONS: DocSection[] = [
     blocks: [
       {
         kind: 'p',
-        text: 'VectorForge is a local-first SVG toolkit. It gives you six focused tools — Optimizer, Preview, Sprite Builder, Color Editor, Converter, and Inspector — on top of a shared workspace. There is no account to create and no server-side processing: files are read with the browser File API, processed with JavaScript and the HTML Canvas API, and downloaded straight from your browser.',
+        text: 'VectorForge is a local-first SVG toolkit. It gives you six focused tools — Optimizer, Preview, Sprite Builder, Color Editor, Converter, and Inspector — on top of a shared workspace. No account is needed for the Free plan: files are read with the browser File API, processed with JavaScript and the HTML Canvas API, and downloaded straight from your browser. The site owner can optionally enable accounts and Pro payments; even then, SVG files are never uploaded.',
       },
       {
         kind: 'h2',
@@ -159,7 +159,7 @@ export const DOC_SECTIONS: DocSection[] = [
         kind: 'note',
         tone: 'info',
         title: 'Pro controls are locked on Free',
-        text: 'Controls that require Pro sit behind a blurred, non-interactive gate with a lock overlay. On Free they cannot be clicked, focused, selected, or reached with the keyboard. Because billing is not connected in this build, Pro cannot be purchased or unlocked locally; Pro controls become active only when a verified subscription is connected.',
+        text: 'Controls that require Pro sit behind a blurred, non-interactive gate with a lock overlay. On Free they cannot be clicked, focused, selected, or reached with the keyboard. There is no local unlock flag or “Try Pro” bypass. Pro controls become active only when the server reports an active Pro entitlement, which is granted after a verified payment (Zarinpal or a reviewed crypto transfer) or not at all if billing is not connected in this deployment.',
       },
       {
         kind: 'h2',
@@ -436,7 +436,7 @@ export const DOC_SECTIONS: DocSection[] = [
     blocks: [
       {
         kind: 'p',
-        text: 'VectorForge is designed as a local-first tool. There is no backend, no database, no authentication, and no third-party analytics. Nothing you open in the app is uploaded, and the production build has no runtime calls to a VectorForge server.',
+        text: 'VectorForge is designed as a local-first tool. SVG files and workspace contents are never uploaded, and there is no third-party analytics. Accounts and payments are optional and only exist when the site owner has connected Supabase for this deployment; without that, the build makes no runtime requests at all. When accounts are enabled, the server stores only your email, plan entitlement, and payment request details.',
       },
       {
         kind: 'h2',
@@ -473,6 +473,7 @@ export const DOC_SECTIONS: DocSection[] = [
           'Session workspace files: kept in memory only and cleared when the tab is closed or reloaded.',
           'Recent files: stored in localStorage (vf.recent.v1) only when “Save recent files” is enabled.',
           'Preferences: theme, checkerboard, auto-optimize, and save-recent settings in localStorage (vf.settings.v1).',
+          'Optional account session: if you sign in, your Supabase session token is kept in localStorage (vf.auth.v1) so you stay signed in. Your plan is always read from the server, never stored locally.',
         ],
       },
       {
@@ -486,7 +487,7 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: 'plans',
     title: 'Plans and Pro access',
-    summary: 'Free versus Pro limits, how locked Pro controls work, and how billing would be connected.',
+    summary: 'Free versus Pro limits, how locked Pro controls work, and how accounts and payments activate Pro.',
     readMinutes: 4,
     blocks: [
       {
@@ -504,22 +505,27 @@ export const DOC_SECTIONS: DocSection[] = [
           ['Color Editor', 'Detect, edit, replace, undo/redo', 'Adds HSL sliders and CSS/JSON palette export'],
           ['Converter', 'PNG, up to 2× and 2048 px', 'PNG, WebP, JPEG, up to 4× and 4096 px'],
           ['Inspector', 'Overview, source, structure, elements, styles', 'Adds accessibility audit and JSON structure report'],
-          ['Price', 'Free forever', '$4.99 / month (provisional)'],
+          ['Price', 'Free forever', '$4.99 / 30 days (one-time)'],
+          ['Account', 'Not required', 'Required — holds and restores Pro across devices'],
         ],
       },
       {
         kind: 'h2',
-        text: 'How Pro access works in this build',
+        text: 'How Pro access works',
       },
       {
         kind: 'p',
-        text: 'This build does not connect to a payment provider, so there is no checkout, invoice, account, or trial. Every browser stays on the Free plan, and there is no local unlock flag or “Try Pro” bypass. Pro sections render their real controls behind a blurred, non-interactive layer with a lock overlay: the controls are inert, hidden from assistive technology, and cannot be clicked, focused, or operated with the keyboard.',
+        text: 'Pro is a one-time 30-day purchase with no automatic renewal; buying again adds 30 days to the later of now or your current expiry. In deployments where the owner has connected accounts, sign in from the header or Plan & billing using Google (if enabled) or an email magic link, then pay with Zarinpal (automatic activation) or crypto (USDT on Ethereum, ETH, or BTC; activated after manual on-chain review). Free tools never require signing in.',
+      },
+      {
+        kind: 'p',
+        text: 'Pro sections render their real controls behind a blurred, non-interactive layer with a lock overlay: the controls are inert, hidden from assistive technology, and cannot be clicked, focused, or operated with the keyboard. There is no local unlock flag or “Try Pro” bypass. If accounts are not connected in this deployment, Pro cannot be purchased and stays locked on Free.',
       },
       {
         kind: 'note',
         tone: 'info',
         title: 'For developers',
-        text: 'Pro gating is implemented through PlanContext (isPro, limits, openUpgrade), the ProGate wrapper, and the PLANS config. To connect real billing later, derive isPro in PlanContext from a verified subscription entitlement supplied by your billing provider; the rest of the gating API stays the same.',
+        text: 'Pro gating is implemented through PlanContext (isPro, limits, openUpgrade), the ProGate wrapper, and the PLANS config. isPro is derived from the signed-in user’s server profile (plan = pro and an unexpired plan_expires_at). Only Supabase Edge Functions using the service role can approve payments and extend Pro via SECURITY DEFINER SQL functions; browser clients can only read their own profile and payment requests.',
       },
     ],
   },
@@ -576,7 +582,7 @@ export const DOC_SECTIONS: DocSection[] = [
         items: [
           '“This is not an SVG file” — the file lacks an .svg extension and an image/svg+xml MIME type. Rename or export it as .svg first.',
           '“This file is empty” — the file has zero bytes or only whitespace.',
-          '“larger than the … limit” — the file exceeds the active plan limit (2 MB Free, 10 MB Pro). Optimize it elsewhere or use a Pro subscription when billing is available.',
+          '“larger than the … limit” — the file exceeds the active plan limit (2 MB Free, 10 MB Pro). Optimize it elsewhere or use Pro after upgrading from Plan & billing.',
           '“not well-formed XML” — the SVG has a syntax error such as an unclosed tag. Open it in the Inspector or a text editor to fix the markup.',
           '“Compressed .svgz files are not supported” — decompress the file to .svg before adding it.',
         ],
