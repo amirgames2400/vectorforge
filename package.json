@@ -1,0 +1,39 @@
+{
+  "name": "vectorforge",
+  "private": true,
+  "version": "1.0.0",
+  "description": "VectorForge — a professional, local-first SVG toolkit for optimizing, previewing, editing, converting, and inspecting SVG files in the browser.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "postbuild": "node scripts/postbuild.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "jszip": "3.10.2",
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.8",
+    "svgo": "4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "31.3.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

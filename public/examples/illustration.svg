@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+  <title>Sunrise over hills</title>
+  <desc>A simple layered landscape illustration used to try VectorForge tools.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#222A3B"/>
+      <stop offset="1" stop-color="#7967F5"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="220" rx="16" fill="url(#sky)"/>
+  <circle cx="230" cy="78" r="34" fill="#F2B84B"/>
+  <path d="M0 168c44-36 84-40 124-20 36 18 66 8 96-10 36-22 72-16 100 10v72H0Z" fill="#1A2030"/>
+  <path d="M0 190c52-22 104-18 150 4 46 22 110 16 170-12v38H0Z" fill="#24C9A0"/>
+  <path d="M56 60c10-12 26-12 36 0 12-8 28-2 30 12H42c-2-6 4-12 14-12Z" fill="#F3F4F8" opacity="0.85"/>
+</svg>

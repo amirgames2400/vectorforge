@@ -1,0 +1,388 @@
+# VectorForge
+
+**Make SVG work better.** A local-first, browser-only SVG toolkit for optimizing, previewing, editing, building sprites from, converting, and inspecting SVG files. Built with React 19, TypeScript, Vite 8, and SVGO 4 — no backend, no accounts, no uploads.
+
+Every file stays in the browser tab that opened it. The workspace remembers files while the tab is open, recent files can be kept in `localStorage` on the device, and nothing is ever sent to a server.
+
+---
+
+## Table of contents
+
+- [Features](#features)
+- [Plans: Free and Pro](#plans-free-and-pro)
+- [Privacy and security model](#privacy-and-security-model)
+- [Installation and running locally](#installation-and-running-locally)
+- [Using the ZIP archive](#using-the-zip-archive)
+- [Routes](#routes)
+- [Scripts](#scripts)
+- [Project structure](#project-structure)
+- [Configuration](#configuration)
+- [Testing](#testing)
+- [Browser support](#browser-support)
+- [Deployment](#deployment)
+- [Known limitations](#known-limitations)
+- [Acknowledgements](#acknowledgements)
+
+---
+
+## Features
+
+### Public site
+
+- **Home, Tools, Pricing, Docs, About, Contact, Privacy, Terms, 404** — complete public pages with responsive layouts, dark and light themes, SEO metadata, sitemap, robots.txt, and Open Graph artwork.
+- **Six tool landing pages** (`/tools/svg-optimizer`, etc.) with workflow details, FAQ-style content, and calls to action that open the matching tool in the workspace.
+- **Documentation** (`/docs` and `/docs/:sectionId`) with 12 sections, sidebar navigation, previous/next paging, and keyboard shortcuts reference.
+- **Pricing** with Free/Pro comparison, plan FAQ, and optional crypto support addresses; billing is not connected, so Pro cannot be purchased or unlocked locally.
+- **Contact form** that validates input and opens a prefilled `mailto:` draft in the user's email app, plus a direct contact email (`amirgames2400@gmail.com`) and voluntary BTC / ETH tip addresses. Nothing is submitted to a server.
+
+### Workspace and shared file handling
+
+- **Workspace dashboard** (`/app`) with stats, drag-and-drop or browse upload, session files, a "Open in" menu to hand a file to any of the six tools, recent files, and confirmations for destructive actions.
+- **Validation** for type, empty files, broken/malformed XML, missing `<svg>` roots, and oversized files. Invalid files are listed with clear error messages and can be removed individually.
+- **Batch processing** per plan limits (Free: 3 valid files per tool batch, 2 MB each; Pro when active: 25 files, 10 MB each). Extra valid files are skipped with an explanation; invalid files are reported separately.
+- **Session workspace** capped at 40 files, in memory only. Duplicate uploads are reused instead of added twice.
+- **Recent files** (up to 8, valid files only) stored with `localStorage` under `vf.recent.v1`; can be reopened, removed individually, cleared, or turned off in Settings.
+- **Individual and bulk downloads** — every tool supports single-file downloads and the batch tools (Optimizer, Converter) produce ZIP archives via JSZip.
+- **Sanitized previews** — every rendered SVG goes through the sanitizer and is shown through an `<img>` backed by a short-lived `blob:` URL. No raw SVG markup is ever injected into the page.
+
+### Six working tools
+
+1. **SVG Optimizer** (`/app/optimizer`)
+   - Manual **Optimize / Re-run** and optional auto-optimize when files or options change.
+   - Three presets: **Safe**, **Balanced**, **Aggressive**.
+   - Before/after stats: original bytes, optimized bytes, savings, savings %, optimization time.
+   - Result tabs: rendered **Preview** (checkerboard/light/dark), **Optimized source**, **Original source**, both syntax highlighted, with copy buttons.
+   - **Download SVG** per file and **Download ZIP** for all optimized files.
+   - Pro: precision, multipass, pretty-print, and 14 individual SVGO plugin toggles.
+2. **SVG Preview** (`/app/preview`)
+   - Zoom (buttons, slider, `+`/`-` keys), fit-to-stage (`0` or Home), pan by dragging or with arrow keys, Ctrl/⌘ + mouse-wheel zoom around the pointer, reset view.
+   - Backgrounds: checkerboard, light, dark, custom hex color with validation.
+   - Multi-file switching, original dimensions, pixel dimensions at the current zoom, download, and saving a copy to the workspace.
+3. **SVG Sprite Builder** (`/app/sprite`)
+   - Converts uploaded icons into one `<symbol>` sprite with editable, validated, unique symbol IDs derived from filenames.
+   - Duplicate-ID detection blocks broken downloads; invalid IDs are highlighted with a cleaned-up preview fallback.
+   - Reorder with drag handles or move up/down buttons; thumbnails to select a row; remove individual icons.
+   - Internal ID collision warnings (gradients, clip paths, masks) with Pro prefix fix.
+   - Preview sheet, usage snippets for **HTML**, **React**, and **CSS** (copy or download), highlighted sprite source, **Download sprite** / **Download example**.
+   - Pro: ID prefix, accessible titles, optimize icons first, prefix internal IDs, minified output.
+4. **SVG Color Editor** (`/app/colors`)
+   - Detects palette colors in fills, strokes, stop colors, inline styles, and `<style>` blocks, with usage counts.
+   - Edit colors inline as hex, rgba, named colors, or via color picker; set alpha; replace all uses of a color; Reset.
+   - Full **Undo/Redo** history; live sanitized preview with checkerboard/light/dark backgrounds.
+   - Download edited SVG (original source preserved, only colors rewritten).
+   - Pro: HSL sliders and palette export (CSS custom properties and JSON).
+5. **SVG Converter** (`/app/converter`)
+   - Real Canvas rasterization of SVGs to **PNG** on Free (up to 2× and 2048 px per side); Pro adds **WebP** and **JPEG** (opaque background enforced) up to 4× and 4096 px.
+   - Scale mode (1×–4×) and custom width/height with aspect-ratio lock, validation, and plan limit notices.
+   - Backgrounds: transparent (PNG/WebP), white, dark, custom hex. JPEG quality slider for lossy formats.
+   - Output preview, per-file result cards, individual downloads (`icon-star.png`, `.webp`, `.jpg`), batch **Download all as ZIP** (`vectorforge-images.zip`).
+   - Changing format, size, or background clears stale results so exported files always match the visible options.
+6. **SVG Inspector** (`/app/inspector`)
+   - Overview stats: file size, lines, elements, nesting depth, dimensions, viewBox, intrinsic size, document profile.
+   - **Source** tab with syntax highlighting, sanitized source download, copy sanitized source.
+   - **Structure** tab with a collapsible, keyboard-navigable tree; **Elements** tab with tag counts; **Styles** tab with style blocks, IDs, classes, and sanitization report.
+   - Sanitized rendering notice listing removed unsafe items (scripts, event handlers, `foreignObject`, `javascript:` links, external references).
+   - Pro: accessibility audit (titles, labels, viewBox, dimensions, ids, etc.) and JSON structure report with copy/download (`<name>-report.json`).
+
+### Settings, theming, and accessibility
+
+- **Settings** (`/app/settings`): theme (Dark / Light / System), checkerboard toggle, auto-optimize toggle, save-recent-files toggle, local storage usage meter, clear workspace / recent files, reset settings, plan panel (Free status, limits, and Pro locked until billing is connected).
+- **Themes**: dark palette (default) and a complete light theme, with no flash on first paint (inline preload script in `index.html`).
+- **Accessibility**: skip links, semantic landmarks, aria-labelledby regions, keyboard-operable tabs (arrow keys/Home/End), menus (Escape closes), dialogs (autofocus, focus trap, Escape), visible focus rings, reduced-motion support, and labelled icon buttons.
+- **Responsive**: works from 390 px phones (off-canvas app navigation and public menu) up to wide desktops.
+
+---
+
+## Plans: Free and Pro
+
+Plan definitions live in `src/config/plans.ts`.
+
+| | Free | Pro (requires verified subscription) |
+|---|---|---|
+| Price | $0 forever | $4.99/month (provisional) |
+| Files per tool batch | 3 | 25 |
+| Max file size | 2 MB | 10 MB |
+| Max output side | 2048 px | 4096 px |
+| Max raster scale | 2× | 4× |
+| Export formats | PNG | PNG, WebP, JPEG |
+| Optimizer | 3 presets | Presets + precision, multipass, pretty-print, 14 plugin toggles |
+| Sprite builder | IDs, reorder, usage snippets, preview | ID prefix, titles, icon optimization, internal-ID prefixing, minify |
+| Color editor | Detect, replace, undo/redo, download | HSL sliders, CSS/JSON palette export |
+| Inspector | Overview, source, structure, elements, styles | Accessibility audit, JSON report |
+| Workspace | 40 session files, 8 recent files | Same |
+| Privacy | 100% local | Same |
+
+**There is no billing integration, account system, or fake checkout in this build.** Every browser runs on the Free plan: `PlanProvider` has no local unlock toggle, preview flag, or trial bypass, and any legacy `vf.plan.v1` flag from earlier prototypes is ignored and cleared on startup.
+
+Pro controls are fully implemented behind `ProGate`. On Free, each gated section keeps its real controls mounted inside a blurred, dimmed preview layer (`filter: blur(...)`, low opacity) covered by a single veil button. The preview layer is `inert`, `aria-hidden="true"`, and `pointer-events: none`, and capture-phase click, focus, and key handlers guard it as a fallback. Nothing inside a gate can be clicked, focused, selected, or reached from the keyboard; the veil is the only interactive element and simply opens the upgrade dialog. Gated areas cover:
+
+- Optimizer: precision, multipass, pretty-print, and all 14 plugin toggles.
+- Sprite Builder: ID prefix, accessible titles, icon optimization, internal-ID prefixing, and minify.
+- Color Editor: HSL sliders and palette export.
+- Converter: WebP/JPEG formats and 3×/4× scale factors.
+- Inspector: Accessibility audit and JSON report tabs.
+
+To connect real billing later, have `PlanProvider` derive `isPro` from a verified subscription entitlement returned by your auth/billing provider (and keep the `isPro`, `plan`, `limits`, and `openUpgrade` API unchanged); the tools and gates need no further changes. **Security note:** this is client-side UI gating intended to keep locked options out of reach in the interface. Because the whole app runs in the browser with no backend, it is not a cryptographic or server-enforced entitlement system; a future paid release should validate subscription state on a server before delivering Pro-only assets or data.
+
+---
+
+## Privacy and security model
+
+- **No backend, no network calls at runtime.** Fonts are bundled through `@fontsource-variable/*`; icons are local React components; SVGO runs in the browser. The only network requests are for the app's own static assets.
+- **No `dangerouslySetInnerHTML` anywhere.** Syntax highlighting builds React nodes from tokenized text; previews render sanitized SVG strings through `blob:` URLs in `<img>` elements; rasterization loads the sanitized blob into an `Image` and draws it to a `<canvas>`.
+- **SVG sanitization** (`src/services/svg/sanitize.ts`) runs before any SVG is rendered or rasterized. It removes:
+  - `<script>`, `<foreignObject>`, `<iframe>`, `<embed>`, `<object>`, `<audio>`, `<video>`, `<canvas>`, `<link>`, `<meta>`, and `<base>` elements
+  - inline event handler attributes (`on*`)
+  - `javascript:`, `vbscript:`, and `data:` URLs in links and external references
+  - external or non-local `href`/`xlink:href` references and external `<image>` sources
+  - `@import` and external `url(...)` references in `<style>` and inline styles
+  - non-SVG namespace elements and other unsafe markup
+  - Every removal is counted and reported in the Inspector's sanitized-source and Styles panels.
+- **Blob URLs are revoked** when replaced or unmounted (`useSvgObjectUrl`).
+- **localStorage only** for preferences (`vf.settings.v1`) and recent files (`vf.recent.v1`). No plan or subscription flag is stored; a legacy `vf.plan.v1` key is inactive and cleared on startup. Recent file copies are capped at 8 files and roughly 320k characters total. Turning off "Save recent files" clears `vf.recent.v1` immediately.
+- **Memory-only workspace**: session files live in React memory and disappear when the tab closes. Clearing workspace/recent files requires confirmation.
+- **No XSS sink for user text**: filenames, error messages, IDs, and clipboard values are rendered as text. Short unique IDs use `crypto.randomUUID` where available with a fallback for older engines.
+
+---
+
+## Installation and running locally
+
+### Prerequisites
+
+- **Node.js 20.19+** (Node 22 or 24 LTS recommended; the project uses Vite 8 and Vitest 5). `package.json` declares `"engines": { "node": ">=20.19.0" }`.
+- npm 10+ (bundled with Node).
+- A modern Chromium, Firefox, or Safari browser for Canvas/SVG export features.
+
+### Steps
+
+```bash
+cd vectorforge
+npm install          # installs exact versions from package-lock.json
+npm run dev          # start the Vite dev server (http://localhost:5173)
+```
+
+Production build and local preview:
+
+```bash
+npm run build        # type-check (tsc -b) and build to dist/
+npm run preview      # serve dist/ at http://localhost:4173
+```
+
+Other checks:
+
+```bash
+npm run typecheck    # TypeScript project build check only
+npm test             # Vitest unit/component tests (12 files, 125 tests)
+npm run test:watch   # Vitest in watch mode
+```
+
+---
+
+## Using the ZIP archive
+
+The deliverable archive `vectorforge.zip` (next to the project folder, at `/home/igor/Documents/Default Project/vectorforge.zip`) contains the full source tree without `node_modules` or `dist`. To run it:
+
+```bash
+unzip vectorforge.zip -d vectorforge
+cd vectorforge
+npm install
+npm run build
+npm run preview
+# or: npm run dev
+```
+
+The archive includes `package-lock.json`, so `npm install` resolves the same pinned dependency versions.
+
+---
+
+## Routes
+
+### Public site
+
+| Path | Page |
+|---|---|
+| `/` | Home |
+| `/tools` | Tools overview |
+| `/tools/svg-optimizer` | SVG Optimizer landing |
+| `/tools/svg-preview` | SVG Preview landing |
+| `/tools/svg-sprite-builder` | SVG Sprite Builder landing |
+| `/tools/svg-color-editor` | SVG Color Editor landing |
+| `/tools/svg-converter` | SVG Converter landing |
+| `/tools/svg-inspector` | SVG Inspector landing |
+| `/pricing` | Pricing and plan comparison |
+| `/docs` | Docs overview |
+| `/docs/:sectionId` | Docs section (`getting-started`, `workspace`, `optimizer`, `preview`, `sprite-builder`, `color-editor`, `converter`, `inspector`, `privacy-security`, `plans`, `keyboard-shortcuts`, `troubleshooting`) |
+| `/about` | About |
+| `/contact` | Contact form (mailto draft) |
+| `/privacy` | Privacy policy |
+| `/terms` | Terms of use |
+| `*` | 404 page |
+
+### Workspace app
+
+| Path | Page |
+|---|---|
+| `/app` | Workspace dashboard |
+| `/app/optimizer` | SVG Optimizer |
+| `/app/preview` | SVG Preview |
+| `/app/sprite` | SVG Sprite Builder |
+| `/app/colors` | SVG Color Editor |
+| `/app/converter` | SVG Converter |
+| `/app/inspector` | SVG Inspector |
+| `/app/settings` | Settings |
+| `/app/*` | 404 page |
+
+Routes are code-split with `React.lazy` behind a shared `<Suspense>` loader. `ScrollToTop` restores scroll position on navigation.
+
+---
+
+## Scripts
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Vite dev server with HMR |
+| `npm run build` | `tsc -b` then `vite build` into `dist/` |
+| `npm run preview` | Serves `dist/` on port 4173 |
+| `npm run typecheck` | TypeScript build check only |
+| `npm test` | Runs all Vitest suites once |
+| `npm run test:watch` | Runs Vitest in watch mode |
+
+---
+
+## Project structure
+
+```text
+vectorforge/
+├── index.html                  # theme preload, meta tags, app mount
+├── package.json / package-lock.json
+├── vite.config.ts              # React plugin, Vitest config, @ alias
+├── tsconfig*.json
+├── public/
+│   ├── _redirects              # SPA fallback (Netlify-style)
+│   ├── _headers                # security headers and asset caching
+│   ├── favicon.svg, og-image.png
+│   ├── robots.txt, sitemap.xml
+│   └── examples/               # sample SVGs used by landing pages and docs
+└── src/
+    ├── main.tsx                # provider tree and router mount
+    ├── App.tsx                 # public + app route tables, global UpgradeDialog
+    ├── config/plans.ts         # Free/Pro definitions, limits, comparison rows
+    ├── content/                # tool metadata and docs sections
+    ├── contexts/               # Settings, Plan, Workspace, Toast, Status providers
+    ├── hooks/                  # useSvgIntake, useToolFiles, useSvgObjectUrl, useSeo
+    ├── services/
+    │   ├── file/               # validation, recent-file persistence
+    │   ├── svg/                # parse, sanitize, optimize, colors, sprite, inspect
+    │   └── export/             # browser download helpers, Canvas rasterization
+    ├── components/
+    │   ├── common/             # buttons, Modal, ConfirmDialog, Tabs, Toggle, ProGate…
+    │   ├── editor/             # SvgPreview, SvgImage, background helpers
+    │   ├── files/              # Dropzone, ToolFilesPanel, ToolOnboarding, picker
+    │   ├── layout/             # public header/footer, app shell, tool shell
+    │   └── public/             # ToolCard and marketing components
+    ├── pages/
+    │   ├── public/             # Home, Tools, ToolLanding, Pricing, Docs, About…
+    │   └── app/                # Dashboard, Settings and the six tools
+    ├── styles/                 # tokens, base, components, layout, pages, tools
+    ├── utils/                  # clipboard, formatting, storage, xmlHighlight, misc
+    ├── types/                  # shared TypeScript types
+    └── test/setup.ts           # jsdom polyfills for Vitest
+```
+
+Provider order in `src/main.tsx`:
+
+```text
+StrictMode → ErrorBoundary → SettingsProvider → ToastProvider → PlanProvider
+→ WorkspaceProvider → StatusProvider → BrowserRouter → App
+```
+
+### Where the logic lives
+
+- **Optimizer**: `src/services/svg/optimize.ts` wraps `svgo/browser` with presets, plugin overrides, and result stats.
+- **Sanitizer**: `src/services/svg/sanitize.ts` walks the parsed DOM, removes unsafe nodes/attributes, and returns a clean serialized SVG plus a report.
+- **Color editor**: `src/services/svg/colors.ts` extracts palette entries and rewrites occurrences across attributes, inline styles, and `<style>` blocks, with an undo/redo stack in `ColorTool`.
+- **Sprite builder**: `src/services/svg/sprite.ts` builds `<symbol>` elements with viewBox normalization, ID collisions detection, internal reference prefixing, title injection, and optional minification.
+- **Converter**: `src/services/export/png.ts` rasterizes sanitized SVGs via `Image` + `<canvas>` and encodes PNG/WebP/JPEG with `toBlob`.
+- **Inspector**: `src/services/svg/inspect.ts` analyses structure, tags, IDs, classes, styles, and produces the accessibility audit and JSON report data.
+- **Download / ZIP**: `src/services/export/download.ts` and JSZip create per-file downloads and batch archives.
+
+---
+
+## Configuration
+
+- **Plan limits, price, and feature lists**: `src/config/plans.ts` (`PLANS`, `PRO_PRICE`, `PRO_FEATURES`, `PLAN_COMPARISON`). Copy that says "14 plugin" appears in the home page, pricing page, docs, and plan config — update together if the number changes.
+- **Contact email and support wallets**: defined once in `src/config/support.ts` (`CONTACT_EMAIL`, `CRYPTO_WALLETS`) and shown on the Contact and Pricing pages and in legal pages. Current email: `amirgames2400@gmail.com`; wallets: Bitcoin (Bech32) `bc1qs9kgjrqky6ye37at6hp2fdvgegmgpzwpxujls2` and Ethereum/EVM `0x264e0fe794b9B6677D34A5e948408fa5dd3BF8a4` (ETH and ERC-20 tokens such as USDT/USDC on Ethereum). The contact form opens the user's mail app and stores/sends nothing itself. Never publish a token contract address as a receive address: USDT on Ethereum is sent to the EVM wallet above.
+- **Canonical domain / SEO files**: `public/robots.txt`, `public/sitemap.xml`, and `index.html` meta tags reference `https://vectorforge.app`. Replace with your real origin before launch. `useSeo` sets per-page titles, descriptions, and canonical URLs from the current location.
+- **Storage keys**:
+  - `vf.settings.v1` — `{ theme, checkerboard, autoOptimize, saveRecent }`
+  - `vf.recent.v1` — up to 8 recent valid files
+- **Examples**: `public/examples/*.svg` are referenced by docs and landing pages (including `unsafe-demo.svg` to demonstrate sanitization).
+- **Dependencies**: exact versions are pinned in `package.json` and locked in `package-lock.json`.
+
+---
+
+## Testing
+
+- **Unit and service tests** live next to the code as `src/**/*.test.ts` and run with Vitest in a jsdom environment (`src/test/setup.ts` polyfills `URL.createObjectURL`, `matchMedia`, `ResizeObserver`, etc.).
+  - Current status: **12 test files, 125 tests passing** (`npm test`).
+  - Coverage includes file validation, SVG parsing, sanitization, color extraction/replacement, inspector analysis, SVGO optimization, sprite building, recent-file persistence, XML highlighting, formatting helpers, `ProGate`/`PlanContext` access control (legacy preview flag cleared, inert/hidden gated controls, click/keyboard interception, and no local unlock in the upgrade dialog), and support wallet copying/configuration.
+- **Type checking**: `npm run typecheck` passes with zero errors; `npm run build` succeeds.
+- **Browser verification**: the production build was exercised end-to-end with system Chrome (headless) over CDP against `vite preview` on port 4173 at desktop (1440×960) and mobile (390×844) sizes, covering public and app routes, every tool flow (optimizer presets/gated Pro controls/ZIP, preview zoom/pan/backgrounds, sprite IDs/duplicates/reordering/gated Pro options, color replacement/undo/alpha/gated HSL/export, real Canvas PNG/WebP/JPEG conversions and ZIP verification, inspector tabs/gated audit/JSON report, unsafe SVG sanitization with zero external requests), dashboard/workspace, settings, pricing, docs, contact validation and `mailto:` draft, 404, and mobile navigation. Gating checks confirm the blurred Pro sections stay inert and hidden from assistive technology, reject clicks and keyboard focus, and that the upgrade dialog offers no local unlock. These browser checks are a verification harness rather than part of the shipped test suite; only Vitest tests live in the repository.
+
+---
+
+## Browser support
+
+Built for current evergreen browsers:
+
+- Chrome / Edge 111+ (recommended; full Canvas WebP/JPEG/PNG encoding)
+- Firefox 113+
+- Safari 16.4+ (WebP export depends on the browser's Canvas encoder; if a format cannot be encoded, the Converter reports an error instead of producing a broken file)
+
+Raster formats are produced with the browser's own `canvas.toBlob` encoders, so exact encoder output can vary slightly between browsers. PNG is always available and lossless. `crypto.randomUUID` has a fallback path for older engines.
+
+---
+
+## Deployment
+
+The build output in `dist/` is a static site and can be hosted for free on Cloudflare Pages, Netlify, Vercel, or any static host (S3 + CloudFront, Nginx, etc.). There is no backend, server runtime, database, or required environment variable.
+
+**Free deployment (no server purchase):** see [`DEPLOY.md`](./DEPLOY.md) for step-by-step Cloudflare Pages Direct Upload, Netlify Drop, Vercel, and GitHub Pages instructions (with a Persian summary). `netlify.toml`, `vercel.json`, `public/_redirects`, `public/_headers`, and the GitHub Actions workflow `.github/workflows/deploy-pages.yml` are already included. GitHub Pages project sites build under `/<repo>/` via the `BASE_PATH` environment variable, and `scripts/postbuild.mjs` creates `dist/404.html` plus `.nojekyll` for SPA deep links.
+
+1. `npm ci && npm run build`
+2. Upload the contents of `dist/` (or connect the repository to a static host).
+3. Configure **SPA history fallback** so all unknown paths serve `index.html` (React Router handles `/app/*`, `/tools/*`, `/docs/*`, and the 404 page client-side).
+   - `public/_redirects` already contains the rule `/* /index.html 200` (Netlify and Cloudflare Pages).
+   - `public/_headers` adds `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, and long-lived caching for `/assets/*` (Netlify and Cloudflare Pages).
+   - `vercel.json` provides the equivalent SPA rewrite and security/cache headers for Vercel.
+   - GitHub Pages uses `.github/workflows/deploy-pages.yml` and the `404.html` fallback generated by `scripts/postbuild.mjs`; set `BASE_PATH=/repo/` for a project site or `/` for a root/custom domain.
+   - On other hosts, replicate those rules (e.g. Nginx `try_files $uri /index.html;`) or use hash routing if the host cannot rewrite.
+4. Update `sitemap.xml`, `robots.txt`, canonical URLs, and Open Graph URLs from the placeholder `https://vectorforge.app` to your real free subdomain or custom domain.
+5. `BASE_PATH` in `vite.config.ts` controls Vite's `base`, and `main.tsx` derives the router `basename` from it; the default `/` needs no changes for root hosts or local development.
+
+---
+
+## Known limitations
+
+- **No backend, accounts, cloud sync, or real billing.** Pro is locked in this build because no verified subscription can be purchased; the $4.99/month price is provisional and no payment can be taken. Client-side gating keeps Pro controls blurred and non-interactive on Free, but it is not a server-enforced entitlement system — connect verified billing before relying on it for paid access.
+- **Session workspace is ephemeral.** Files in the workspace are kept in memory and disappear when the tab closes; only valid recent files (up to 8) persist in `localStorage`. The recent-file cap also limits stored characters to roughly 320k.
+- **Contact form does not send mail itself.** It validates and opens a `mailto:` draft to `amirgames2400@gmail.com`; delivery depends on the user's configured mail app. The `vectorforge.app` domain is still a placeholder until a real domain is connected.
+- **Tool-specific limits**: 40 workspace files; plan batch limits (3 Free / 25 Pro when active); 2 MB / 10 MB per file; 2048 px / 4096 px max raster side and 2× / 4× max scale; Pro raster area capped at 16.7 megapixels to protect the tab.
+- **SVG sanitization is protective, not a formal security proof.** It strips scripts, event handlers, foreignObject, external references, `javascript:` URLs, and unsafe CSS from previews and rasterization. The Optimizer deliberately processes source markup with SVGO and exports optimized source text; review optimized source before publishing it. Previews never execute SVG scripts.
+- **Color editor scope**: edits colors in presentation attributes, inline style declarations, and `<style>` blocks; it does not rewrite colors inside scripts (stripped by the sanitizer) or external stylesheets.
+- **Sprite builder** produces `<symbol>` sprites with `<use>` snippets; it does not generate raster sprites or CSS sprite sheets with background positions.
+- **Converter** produces raster output via Canvas; very large exports or formats unsupported by the browser's encoder show a clear error. JPEG always uses an opaque background; WebP quality is used when supported.
+- **Dependency audit**: `npm audit --omit=dev` reports 3 moderate advisories transitively through SVGO 4.1.0 → `css-select` / `css-what` (deeply nested selector parsing and related issues). The only automated fix is downgrading to SVGO 3.x, which is a breaking change; SVGO 4.1.0 is pinned intentionally. Because processing is local, the practical impact is limited to a malicious local file causing CPU/stack pressure during optimization; the app does not use these selectors to style its own UI.
+- **E2E harness not bundled**: automated browser flows were run during development with system Chrome over CDP, but the shipped repository's automated test suite is Vitest-based.
+- **Asset placeholders**: `og-image.png`, example SVGs, and the `vectorforge.app` domain are sample content for this build; contact email and tip wallets are configured in `src/config/support.ts`.
+
+---
+
+## Acknowledgements
+
+- [React](https://react.dev/) and [React Router](https://reactrouter.com/)
+- [Vite](https://vite.dev/) and [Vitest](https://vitest.dev/)
+- [SVGO](https://github.com/svg/svgo) for SVG optimization in the browser
+- [JSZip](https://stuk.github.io/jszip/) for batch archives
+- [Lucide](https://lucide.dev/) for icons
+- [Inter](https://rsms.me/inter/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) via Fontsource

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Forge mark</title>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#7967F5"/>
+  <path d="M19 21 32 46l13-25" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="19" cy="21" r="4" fill="#24C9A0"/>
+  <circle cx="45" cy="21" r="4" fill="#F2B84B"/>
+  <circle cx="32" cy="46" r="4" fill="#ffffff"/>
+</svg>

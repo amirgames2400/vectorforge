@@ -1,0 +1,205 @@
+/* ==========================================================================
+   VectorForge Design Tokens
+   Dark is the default theme; [data-theme="light"] overrides every token.
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo,
+    Consolas, 'Liberation Mono', monospace;
+
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 30px;
+  --text-4xl: 38px;
+  --text-5xl: 48px;
+  --text-6xl: 60px;
+
+  /* Spacing: 8px system with a 4px micro step */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 40px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 80px;
+  --space-10: 96px;
+
+  /* Radii: moderate rounding */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* Layout */
+  --container-max: 1200px;
+  --container-narrow: 820px;
+  --site-header-h: 68px;
+  --app-header-h: 60px;
+  --statusbar-h: 32px;
+  --sidebar-w: 236px;
+  --aside-w: 312px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+}
+
+/* ------------------------------- Dark theme ------------------------------ */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #10131b;
+  --bg-inset: #0c0f16;
+  --surface: #1a2030;
+  --surface-elevated: #222a3b;
+  --surface-hover: #242d40;
+  --surface-active: #2a3449;
+  --surface-muted: #161c2a;
+  --border: #30394b;
+  --border-subtle: #262e40;
+  --border-strong: #3f4a61;
+  --overlay: rgba(5, 7, 12, 0.72);
+
+  --text: #f3f4f8;
+  --text-secondary: #9aa3b5;
+  --text-muted: #838da2;
+  --text-inverse: #10131b;
+
+  --primary: #7967f5;
+  --primary-solid: #6a58f2;
+  --primary-solid-hover: #5c4ae8;
+  --primary-text: #a79bff;
+  --primary-soft: rgba(121, 103, 245, 0.15);
+  --primary-soft-hover: rgba(121, 103, 245, 0.24);
+  --primary-border: rgba(121, 103, 245, 0.45);
+  --focus-ring: #a79bff;
+
+  --success: #24c9a0;
+  --success-text: #3ddab6;
+  --success-soft: rgba(36, 201, 160, 0.13);
+  --warning: #f2b84b;
+  --warning-text: #f5c468;
+  --warning-soft: rgba(242, 184, 75, 0.13);
+  --error: #f06464;
+  --error-text: #ff8f8f;
+  --error-soft: rgba(240, 100, 100, 0.13);
+  --info: #6fb3ff;
+  --info-text: #93c5ff;
+  --info-soft: rgba(111, 179, 255, 0.13);
+
+  --input-bg: #141927;
+  --control-track: #101522;
+  --segment-active: #263048;
+  --bg-hover: var(--surface-hover);
+  --code-bg: #0e131e;
+  --code-line-hover: rgba(255, 255, 255, 0.035);
+  --checker-a: #1a2030;
+  --checker-b: #232b3d;
+  --tooltip-bg: #f3f4f8;
+  --tooltip-text: #10131b;
+
+  --syntax-tag: #80b4ff;
+  --syntax-attr: #c3a6ff;
+  --syntax-string: #7fd9b7;
+  --syntax-comment: #6f7c93;
+  --syntax-text: #d8dce7;
+  --syntax-punct: #8e99ae;
+  --syntax-keyword: #f2b84b;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.5);
+  --shadow-hero: 0 32px 80px rgba(0, 0, 0, 0.55);
+  --logo-mark-bg: #7967f5;
+
+  --hero-glow: rgba(121, 103, 245, 0.16);
+  --hero-grid: rgba(255, 255, 255, 0.035);
+  --stage-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+/* ------------------------------- Light theme ----------------------------- */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f4f5fa;
+  --bg-inset: #eceef5;
+  --surface: #ffffff;
+  --surface-elevated: #f7f8fc;
+  --surface-hover: #f1f3f9;
+  --surface-active: #e8ebf4;
+  --surface-muted: #f7f8fc;
+  --border: #d8dde8;
+  --border-subtle: #e5e8f0;
+  --border-strong: #b9c2d3;
+  --overlay: rgba(16, 19, 27, 0.45);
+
+  --text: #10131b;
+  --text-secondary: #525c70;
+  --text-muted: #687186;
+  --text-inverse: #f3f4f8;
+
+  --primary: #7967f5;
+  --primary-solid: #5b49e8;
+  --primary-solid-hover: #4b39d6;
+  --primary-text: #5240d8;
+  --primary-soft: rgba(91, 73, 232, 0.09);
+  --primary-soft-hover: rgba(91, 73, 232, 0.15);
+  --primary-border: rgba(91, 73, 232, 0.38);
+  --focus-ring: #5b49e8;
+
+  --success: #12a985;
+  --success-text: #0b7a60;
+  --success-soft: rgba(18, 169, 133, 0.11);
+  --warning: #d9961a;
+  --warning-text: #8a5a00;
+  --warning-soft: rgba(217, 150, 26, 0.13);
+  --error: #e05252;
+  --error-text: #b42323;
+  --error-soft: rgba(224, 82, 82, 0.1);
+  --info: #2f7fe0;
+  --info-text: #1c5fb8;
+  --info-soft: rgba(47, 127, 224, 0.1);
+
+  --input-bg: #ffffff;
+  --control-track: #eceef4;
+  --segment-active: #ffffff;
+  --code-bg: #f7f8fc;
+  --code-line-hover: rgba(16, 19, 27, 0.035);
+  --checker-a: #e8ebf2;
+  --checker-b: #ffffff;
+  --tooltip-bg: #10131b;
+  --tooltip-text: #f3f4f8;
+
+  --syntax-tag: #2b5fc7;
+  --syntax-attr: #6d43c8;
+  --syntax-string: #0b7a60;
+  --syntax-comment: #7a8499;
+  --syntax-text: #1f2533;
+  --syntax-punct: #5b6478;
+  --syntax-keyword: #9a6000;
+
+  --shadow-sm: 0 1px 2px rgba(16, 19, 27, 0.07);
+  --shadow-md: 0 8px 24px rgba(16, 19, 27, 0.08);
+  --shadow-lg: 0 24px 64px rgba(16, 19, 27, 0.16);
+  --shadow-hero: 0 32px 80px rgba(16, 19, 27, 0.14);
+  --logo-mark-bg: #6a58f2;
+
+  --hero-glow: rgba(121, 103, 245, 0.1);
+  --hero-grid: rgba(16, 19, 27, 0.045);
+  --stage-shadow: 0 18px 50px rgba(16, 19, 27, 0.12);
+}

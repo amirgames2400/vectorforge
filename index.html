@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#10131B" />
+    <title>VectorForge — Make SVG work better</title>
+    <meta
+      name="description"
+      content="VectorForge is a professional, local-first SVG toolkit. Optimize, preview, recolor, convert, and inspect SVG files right in your browser. No uploads, no account required."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://vectorforge.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="VectorForge" />
+    <meta property="og:title" content="VectorForge — Make SVG work better" />
+    <meta
+      property="og:description"
+      content="A professional, local-first SVG toolkit. Optimize, preview, edit, convert, and inspect SVG files in your browser."
+    />
+    <meta property="og:url" content="https://vectorforge.app/" />
+    <meta property="og:image" content="https://vectorforge.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="VectorForge — Make SVG work better" />
+    <meta
+      name="twitter:description"
+      content="A professional, local-first SVG toolkit for designers and developers."
+    />
+    <meta name="twitter:image" content="https://vectorforge.app/og-image.png" />
+    <script>
+      // Apply the saved theme before the first paint to avoid a flash of the wrong theme.
+      (function () {
+        try {
+          var saved = JSON.parse(localStorage.getItem('vf.settings.v1') || '{}');
+          var theme = saved.theme || 'dark';
+          var systemLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+          document.documentElement.dataset.theme =
+            theme === 'system' ? (systemLight ? 'light' : 'dark') : theme;
+        } catch (e) {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div style="padding: 32px; font-family: system-ui, sans-serif; color: #f3f4f8; background: #10131b">
+        <h1>VectorForge needs JavaScript</h1>
+        <p>
+          VectorForge runs entirely in your browser. Please enable JavaScript to use the SVG
+          toolkit.
+        </p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
