@@ -122,12 +122,14 @@ begin
     'pending',
     nullif(left(btrim(coalesce(p_note, '')), 500), '')
   )
+  on conflict (provider, provider_ref) where provider_ref is not null do nothing
   returning id into v_id;
 
-  return jsonb_build_object('requestId', v_id, 'status', 'pending');
-exception
-  when unique_violation then
+  if v_id is null then
     raise exception 'This transaction hash has already been submitted. If you think this is a mistake, contact support.';
+  end if;
+
+  return jsonb_build_object('requestId', v_id, 'status', 'pending');
 end;
 $$;
 
