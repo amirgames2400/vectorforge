@@ -1,6 +1,13 @@
 import { useEffect } from 'react';
 
-export const SITE_URL = 'https://amirgames2400.github.io/vectorforge';
+const DEFAULT_SITE_URL = 'https://amirgames2400.github.io/vectorforge';
+
+/**
+ * Public origin of this deployment (no trailing slash). Defaults to the GitHub
+ * Pages project site; override with `VITE_SITE_URL` for a root-domain mirror
+ * such as Cloudflare Pages (`https://vectorforge.pages.dev`).
+ */
+export const SITE_URL = ((import.meta.env.VITE_SITE_URL ?? '').trim() || DEFAULT_SITE_URL).replace(/\/+$/, '');
 export const SITE_NAME = 'VectorForge';
 
 interface SeoOptions {

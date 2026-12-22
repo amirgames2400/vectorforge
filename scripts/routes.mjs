@@ -9,7 +9,12 @@
  * Keep this list in sync with `src/App.tsx`, `src/content/tools.ts`, and
  * `src/content/docs.ts`.
  */
-export const SITE_URL = 'https://amirgames2400.github.io/vectorforge';
+// Public origin used for canonical URLs, Open Graph, sitemap, and robots.txt.
+// Defaults to the GitHub Pages project site; override with VITE_SITE_URL when
+// building a mirror on another host (for example https://vectorforge.pages.dev).
+export const SITE_URL = (
+  process.env.VITE_SITE_URL?.trim() || 'https://amirgames2400.github.io/vectorforge'
+).replace(/\/+$/, '');
 export const SITE_NAME = 'VectorForge';
 
 const docSections = [

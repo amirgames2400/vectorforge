@@ -36,8 +36,10 @@ function renderRoute(route) {
   html = setMetaContent(html, 'property', 'og:title', fullTitle);
   html = setMetaContent(html, 'property', 'og:description', route.description);
   html = setMetaContent(html, 'property', 'og:url', url);
+  html = setMetaContent(html, 'property', 'og:image', `${SITE_URL}/og-image.png`);
   html = setMetaContent(html, 'name', 'twitter:title', fullTitle);
   html = setMetaContent(html, 'name', 'twitter:description', route.description);
+  html = setMetaContent(html, 'name', 'twitter:image', `${SITE_URL}/og-image.png`);
   html = html.replace(
     /<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/i,
     `<link rel="canonical" href="${escapeAttr(url)}" />`,
@@ -46,11 +48,12 @@ function renderRoute(route) {
   return html;
 }
 
-// The home page keeps the root index.html; write nested route pages for everything else.
+// Rewrite every public page (including the home page) with this deployment's origin.
 for (const route of PUBLIC_ROUTES) {
-  if (route.path === '/') continue;
-  const relative = route.path.replace(/^\/+|\/+$/g, '');
-  const outFile = join(dist, relative, 'index.html');
+  const outFile =
+    route.path === '/'
+      ? join(dist, 'index.html')
+      : join(dist, route.path.replace(/^\/+|\/+$/g, ''), 'index.html');
   await mkdir(dirname(outFile), { recursive: true });
   await writeFile(outFile, renderRoute(route));
 }
@@ -74,7 +77,8 @@ const sitemap = [
   '',
 ].join('\n');
 await writeFile(join(dist, 'sitemap.xml'), sitemap);
+await writeFile(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
 
 console.log(
-  `Postbuild: wrote ${PUBLIC_ROUTES.length - 1} static route pages, dist/sitemap.xml, dist/404.html, and dist/.nojekyll.`,
+  `Postbuild: wrote ${PUBLIC_ROUTES.length} static route pages, dist/sitemap.xml, dist/robots.txt, dist/404.html, and dist/.nojekyll (origin ${SITE_URL}).`,
 );
