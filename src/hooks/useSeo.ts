@@ -43,15 +43,14 @@ function upsertLink(rel: string, href: string, extra?: Record<string, string>) {
  */
 export function useSeo({ title, description, path, rawTitle = false, noindex = false }: SeoOptions) {
   useEffect(() => {
-    const fullTitle = rawTitle ? title : `${title} — ${SITE_NAME}`;
+    const fullTitle = rawTitle || title.includes(SITE_NAME) ? title : `${title} — ${SITE_NAME}`;
     const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
     const rawPath = path ?? window.location.pathname;
     const relativePath = base && rawPath.startsWith(base) ? rawPath.slice(base.length) : rawPath;
-    const canonical = `${SITE_URL}${
-      relativePath === '' || relativePath === '/'
-        ? '/'
-        : relativePath.replace(/\/+$/, '')
-    }`;
+    const cleanPath = relativePath.replace(/^\/+|\/+$/g, '');
+    // Public pages are pre-rendered as `<route>/index.html` by scripts/postbuild.mjs,
+    // so GitHub Pages serves them at the trailing-slash URL with HTTP 200.
+    const canonical = cleanPath ? `${SITE_URL}/${cleanPath}/` : `${SITE_URL}/`;
 
     document.title = fullTitle;
     upsertMeta(

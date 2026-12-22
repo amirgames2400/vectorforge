@@ -273,7 +273,13 @@ The production URL is already set to `https://amirgames2400.github.io/vectorforg
 If you connect a custom domain or move to a root host, update all of these together,
 plus the Supabase Auth Site URL / Redirect URLs. In Google Search Console, add the
 **URL-prefix** property `https://amirgames2400.github.io/vectorforge/` (not the domain
-root) and submit `https://amirgames2400.github.io/vectorforge/sitemap.xml`.
+root) and submit `https://amirgames2400.github.io/vectorforge/sitemap.xml` (or
+`https://amirgames2400.github.io/sitemap.xml`). The companion repo
+`amirgames2400/amirgames2400.github.io` provides root `robots.txt` and `sitemap.xml`
+plus a redirect from the domain root to `/vectorforge/`. `scripts/postbuild.mjs` writes
+a static `<route>/index.html` for every public page and docs section (see
+`scripts/routes.mjs`), so GitHub Pages serves deep links such as `/vectorforge/tools/`
+and `/vectorforge/pricing/` with HTTP 200 and per-page metadata.
 
 When you are ready to buy a server or custom domain later, the same `dist/` output can
 be moved to any static host or server without code changes. Without the Supabase build
