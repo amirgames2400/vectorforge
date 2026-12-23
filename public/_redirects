@@ -1,4 +1,5 @@
 # Cloudflare Pages SPA fallback for app-only routes (dashboard, tools, billing, admin).
 # Public pages are pre-rendered as static <route>/index.html files by postbuild.
-/app /index.html 200
-/app/* /index.html 200
+# Proxy to `/` (Cloudflare normalizes `/index.html` to `/` with a redirect).
+/app / 200
+/app/* / 200
