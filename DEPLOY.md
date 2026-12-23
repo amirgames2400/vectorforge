@@ -11,19 +11,26 @@ you still do not need to rent or manage a server.
 ### انتشار رایگان سایت
 
 1. روی سیستم خودتان `npm ci && npm run build` را اجرا کنید تا پوشه `dist` ساخته شود.
-2. ساده‌ترین گزینه **Cloudflare Pages** (رایگان و بدون کارت بانکی) است: در داشبورد
-   Cloudflare به بخش Workers & Pages → Create → Pages بروید و پوشه `dist` را مستقیماً
-   آپلود کنید (Direct Upload). آدرس رایگان `https://<project>.pages.dev` تحویل می‌گیرید.
-3. گزینه‌های جایگزین رایگان: **Netlify Drop** (کشیدن پوشه `dist` در app.netlify.com/drop)،
-   **Vercel** (با فایل `vercel.json` آماده) یا **GitHub Pages**.
+2. **Cloudflare Pages** (رایگان و بدون کارت بانکی) الان وصل شده است:
+   پروژه `vectorforge-app` در داشبورد Cloudflare به ریپازیتوری
+   `amirgames2400/vectorforge` (شاخه `main`) متصل است و با هر push خودکار بیلد و
+   منتشر می‌شود: <https://vectorforge-app.pages.dev/>.
+   تنظیمات بیلد: Build command = `npm run build`، Output directory = `dist` و
+   متغیرهای محیطی `VITE_SITE_URL=https://vectorforge-app.pages.dev`،
+   `VITE_SUPABASE_URL`، `VITE_SUPABASE_ANON_KEY` و `NODE_VERSION=24`.
+   فایل `public/_redirects` مسیرهای `/app` و `/app/*` را برای SPA به `/` پروکسی
+   می‌کند و `public/_headers` هدرهای امنیتی و کش را اضافه می‌کند.
+3. گزینه‌های جایگزین رایگان: **Netlify Drop** (کشیدن پوشه `dist` در
+   app.netlify.com/drop)، **Vercel** (با فایل `vercel.json` آماده) یا **GitHub Pages**.
 4. برای **GitHub Pages**: کد در ریپازیتوری `amirgames2400/vectorforge` قرار دارد؛ در
    Settings → Pages گزینه Source را روی **GitHub Actions** بگذارید؛ ورک‌فلو
    `.github/workflows/deploy-pages.yml` خودکار سایت را بیلد و در
    `https://amirgames2400.github.io/vectorforge/` منتشر می‌کند.
-5. آدرس واقعی سایت (`https://amirgames2400.github.io/vectorforge/`) الان در
-   `index.html`، `src/hooks/useSeo.ts`، `public/sitemap.xml`، `public/robots.txt` و
-   تگ‌های Open Graph تنظیم شده است. اگر بعداً دامنه اختصاصی وصل کردید، همه را با هم
-   عوض کنید. فایل تأیید گوگل سرچ کنسول هم در
+5. آدرس کانونیکال هر دیپلوی از `VITE_SITE_URL` گرفته می‌شود: اگر تنظیم نشود
+   `https://amirgames2400.github.io/vectorforge` است و برای Cloudflare Pages روی
+   `https://vectorforge-app.pages.dev` تنظیم شده است. `scripts/postbuild.mjs`
+   فایل‌های `sitemap.xml`، `robots.txt` و تگ‌های canonical/Open Graph همه صفحات را
+   از همین مقدار می‌سازد. فایل تأیید گوگل سرچ کنسول هم در
    `public/google544f3d9543e60209.html` قرار دارد.
 
 ### فعال‌سازی اختیاری حساب کاربری و پرداخت Pro
@@ -44,8 +51,9 @@ you still do not need to rent or manage a server.
    طریق توابع SQL داخل خود Supabase انجام می‌شود و ایمیل شما (`amirgames2400@gmail.com`)
    به‌صورت پیش‌فرض در جدول `billing_admins` مجوز ادمین دارد. زرین‌پال غیرفعال است.
 10. در Supabase به **Authentication → URL Configuration** بروید: Site URL را
-    `https://amirgames2400.github.io/vectorforge` و در Redirect URLs آدرس
-    `https://amirgames2400.github.io/vectorforge/app/billing` را اضافه کنید.
+    `https://amirgames2400.github.io/vectorforge` و در Redirect URLs آدرس‌های
+    `https://amirgames2400.github.io/vectorforge/app/billing` و
+    `https://vectorforge-app.pages.dev/app/billing` را اضافه کنید.
 11. یک بار ورک‌فلو را اجرا کنید (Actions → Deploy to GitHub Pages → Run workflow).
     حالا در سایت دکمه **Sign in** ظاهر می‌شود؛ ورود با لینک ایمیلی (Magic Link) بدون
     رمز کار می‌کند. برای فعال کردن دکمه گوگل، بخش ۶.۴ پایین را ببینید.
@@ -75,18 +83,30 @@ npm run preview
 Cloudflare Pages has a free tier with no credit card required and supports the
 existing `public/_redirects` and `public/_headers` files automatically.
 
-**Direct upload (no Git repository needed):**
+**Live Git-connected project (already configured):**
+
+- Project: `vectorforge-app` → <https://vectorforge-app.pages.dev/>
+- Source: GitHub `amirgames2400/vectorforge`, branch `main`; every push to `main`
+  triggers a new production deployment.
+- Build command: `npm run build`; build output directory: `dist`; root directory: empty.
+- Environment variables (Production and Preview): `VITE_SITE_URL=https://vectorforge-app.pages.dev`,
+  `VITE_SUPABASE_URL=https://ubmjofprsgswhzhdbssz.supabase.co`,
+  `VITE_SUPABASE_ANON_KEY=<publishable/anon key>`, `NODE_VERSION=24`.
+- `VITE_SITE_URL` makes the Cloudflare copy's canonical URLs, sitemap, robots.txt, and
+  Open Graph tags point to `https://vectorforge-app.pages.dev`.
+- `public/_redirects` proxies `/app` and `/app/*` to `/` with status `200` (proxying to
+  `/index.html` is normalized to `/` with a 308 by Cloudflare Pages). Static pre-rendered
+  public routes are still served directly.
+- Builds can be inspected under **Workers & Pages → vectorforge-app → Deployments**.
+
+**Alternative: Direct upload (no Git repository needed):**
 
 1. Sign in at <https://dash.cloudflare.com/> and open **Workers & Pages**.
-2. Choose **Create** → **Pages** → **Upload assets** (Direct Upload).
-3. Enter a project name, for example `vectorforge`.
+2. Choose **Create application** → **Pages** → **Upload your static files**.
+3. Enter a project name, for example `vectorforge-app`.
 4. Drag the entire `dist` folder into the upload area and click **Deploy site**.
-5. Your site is live at `https://<project>.pages.dev`.
-
-**Git-connected build (optional):**
-
-- Connect the repository, set build command to `npm run build`, output directory to
-  `dist`, and root directory to the project root (`vectorforge` if nested).
+5. Your site is live at `https://<project>.pages.dev`. For a root host like this, build
+   with `VITE_SITE_URL=https://<project>.pages.dev` so canonical/sitemap URLs match.
 
 ## 3. Option B — Netlify (free)
 
@@ -262,24 +282,43 @@ rows directly; all writes go through the SQL RPCs.
 
 ## 7. After the first deploy
 
-The production URL is already set to `https://amirgames2400.github.io/vectorforge/` in:
+Two free production hosts are live:
 
-- `index.html` — canonical, `og:url`, `og:image`, `twitter:image`, Google verification meta
-- `src/hooks/useSeo.ts` — `SITE_URL`
-- `public/sitemap.xml` — all `<loc>` entries
-- `public/robots.txt` — `Sitemap:` line
-- `public/google544f3d9543e60209.html` — Google Search Console HTML verification file
+- **Cloudflare Pages (root):** <https://vectorforge-app.pages.dev/> — canonical URLs,
+  `sitemap.xml`, `robots.txt`, and Open Graph tags use `https://vectorforge-app.pages.dev`.
+- **GitHub Pages (project site):** <https://amirgames2400.github.io/vectorforge/> — the
+  default origin (`VITE_SITE_URL` unset) uses `https://amirgames2400.github.io/vectorforge`.
 
-If you connect a custom domain or move to a root host, update all of these together,
-plus the Supabase Auth Site URL / Redirect URLs. In Google Search Console, add the
-**URL-prefix** property `https://amirgames2400.github.io/vectorforge/` (not the domain
-root) and submit `https://amirgames2400.github.io/vectorforge/sitemap.xml` (or
-`https://amirgames2400.github.io/sitemap.xml`). The companion repo
-`amirgames2400/amirgames2400.github.io` provides root `robots.txt` and `sitemap.xml`
-plus a redirect from the domain root to `/vectorforge/`. `scripts/postbuild.mjs` writes
-a static `<route>/index.html` for every public page and docs section (see
-`scripts/routes.mjs`), so GitHub Pages serves deep links such as `/vectorforge/tools/`
-and `/vectorforge/pricing/` with HTTP 200 and per-page metadata.
+`scripts/postbuild.mjs` writes the canonical origin (`VITE_SITE_URL`, default
+`https://amirgames2400.github.io/vectorforge`) into:
+
+- every pre-rendered `<route>/index.html` — canonical, `og:url`, `og:image`, `twitter:image`, title, description
+- `dist/sitemap.xml` — all `<loc>` entries
+- `dist/robots.txt` — `Sitemap:` line
+- `src/hooks/useSeo.ts` — the same `VITE_SITE_URL` default for client-side navigation
+
+Google verification for the GitHub Pages property lives in
+`public/google544f3d9543e60209.html` and the matching meta tag in `index.html`
+(`google-site-verification` from Cloudflare's `<head>`).
+
+If you connect a custom domain or move to another root host, set `VITE_SITE_URL` (no
+trailing slash) in that host's build environment and add
+`https://<host>/app/billing` to the Supabase Auth Redirect URLs.
+
+In Google Search Console:
+
+- For Cloudflare Pages, add a **URL-prefix** property `https://vectorforge-app.pages.dev/`
+  (verify with an HTML meta tag or HTML file in `public/`), then submit
+  `https://vectorforge-app.pages.dev/sitemap.xml`.
+- For GitHub Pages, the existing **URL-prefix** property
+  `https://amirgames2400.github.io/vectorforge/` submits
+  `https://amirgames2400.github.io/vectorforge/sitemap.xml`. The companion repo
+  `amirgames2400/amirgames2400.github.io` provides root `robots.txt` and `sitemap.xml`
+  plus a redirect from the domain root to `/vectorforge/`.
+- `scripts/postbuild.mjs` writes a static `<route>/index.html` for every public page and
+  docs section (see `scripts/routes.mjs`), so both hosts serve deep links such as
+  `/tools/` and `/pricing/` with HTTP 200 and per-page metadata. `dist/404.html` is a
+  `noindex` fallback for unknown paths.
 
 When you are ready to buy a server or custom domain later, the same `dist/` output can
 be moved to any static host or server without code changes. Without the Supabase build
